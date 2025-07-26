@@ -1,18 +1,19 @@
 image: node:20
 
 pipelines:
-  default:
-    - step:
-        name: 🚀 Deploy no servidor CLT-TRINDADE-1
-        script:
-          - echo "🔐 Preparando chave SSH..."
-          - mkdir -p ~/.ssh
-          - echo "$SSH_KEY" > ~/.ssh/id_ed25519
-          - chmod 600 ~/.ssh/id_ed25519
-          - ssh -p 8740 -o StrictHostKeyChecking=no usuario@200.137.241.42 '
-              cd ~/patrimonioueg &&
-              git pull origin main &&
-              npm install &&
-              npm run build &&
-              pm2 restart patrimonioueg
-            '
+  branches:
+    main:
+      - step:
+          name: 🚀 Deploy no servidor CLT-TRINDADE-1
+          script:
+            - echo "🔐 Preparando chave SSH..."
+            - mkdir -p ~/.ssh
+            - echo "$SSH_KEY" > ~/.ssh/id_ed25519
+            - chmod 600 ~/.ssh/id_ed25519
+            - ssh -p 8740 -o StrictHostKeyChecking=no usuario@200.137.241.42 '
+                cd ~/patrimonioueg &&
+                git pull origin main &&
+                npm install &&
+                npm run build &&
+                pm2 restart patrimonioueg
+              '
