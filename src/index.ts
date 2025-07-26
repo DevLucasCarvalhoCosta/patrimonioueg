@@ -27,7 +27,7 @@ const PORT = process.env.PORT || 3000;
 AppDataSource.initialize()
   .then(() => {
     console.log("📦 Banco de dados conectado com sucesso!");
-    
+
     app.listen(PORT, () => {
       console.log(`🚀 Servidor está rodando na porta ${PORT}`);
       console.log(`📋 Rotas disponíveis:`);

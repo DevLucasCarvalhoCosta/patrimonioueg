@@ -1,12 +1,12 @@
 declare global {
-  namespace Express {
-    interface Request {
-      user?: {
-        id: number;
-        perfil: 'admin' | 'local';
-      };
+    namespace Express {
+        interface Request {
+            user?: {
+                id: number;
+                perfil: 'admin' | 'local';
+            };
+        }
     }
-  }
 }
 
-export {};
+export { };
