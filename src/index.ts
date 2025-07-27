@@ -8,7 +8,7 @@ import { AppDataSource } from "./config/database";
 import authRoutes from "./routes/authRoutes";
 import protectedRoutes from "./routes/protectedRoutes";
 
-
+// Inicializar o servidor Express
 const app = express();
 app.use(cors());
 app.use(express.json());
@@ -21,7 +21,7 @@ app.get("/", (_req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api", protectedRoutes);
 
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT;
 
 // Inicializar banco de dados e servidor
 AppDataSource.initialize()
