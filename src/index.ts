@@ -21,7 +21,7 @@ app.get("/", (_req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api", protectedRoutes);
 
-const PORT = process.env.PORT;
+const PORT = process.env.PORT || 3000;
 
 // Inicializar banco de dados e servidor
 AppDataSource.initialize()
