@@ -15,7 +15,7 @@ app.use(express.json());
 
 // Rotas
 app.get("/", (_req, res) => {
-  res.send("🚀 Servidor PatrimônioUEG rodando com sucesso teste envio PR!");
+  res.send("🚀 Servidor PatrimônioUEG rodando com sucesso");
 });
 
 app.use("/api/auth", authRoutes);
