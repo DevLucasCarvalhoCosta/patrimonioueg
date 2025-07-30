@@ -4,7 +4,12 @@ config();
 
 import { DataSource } from "typeorm";
 import { Usuario } from "../entities/Usuario";
-
+import { Setor } from "../entities/Setor";
+import { Local } from "../entities/Local";
+import { Categoria } from "../entities/Categoria";
+import { Bem } from "../entities/Bem";
+import { BemTangivel } from "../entities/BemTangivel";
+import { BemIntangivel } from "../entities/BemIntangivel";
 
 export const AppDataSource = new DataSource({
     type: "postgres",
@@ -13,9 +18,10 @@ export const AppDataSource = new DataSource({
     username: process.env.DB_USERNAME || "postgres",
     password: process.env.DB_PASSWORD || "password",
     database: process.env.DB_DATABASE || "patrimonioueg",
-    synchronize: true, // Em produção, use migrations
-    logging: false,
-    entities: [Usuario],
-    migrations: [],
+    synchronize: false, // Usar migrations em vez de synchronize
+    logging: process.env.NODE_ENV === "development",
+    entities: [Usuario, Setor, Local, Categoria, Bem, BemTangivel, BemIntangivel],
+    migrations: ["src/migrations/*.ts"],
     subscribers: [],
+    migrationsRun: true,
 });

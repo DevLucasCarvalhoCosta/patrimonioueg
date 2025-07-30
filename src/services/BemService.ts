@@ -1,0 +1,192 @@
+import { BemRepository } from "../repositories/BemRepository";
+import { LocalRepository } from "../repositories/LocalRepository";
+import { CategoriaRepository } from "../repositories/CategoriaRepository";
+import { Bem } from "../entities/Bem";
+import { BemTangivel } from "../entities/BemTangivel";
+import { BemIntangivel } from "../entities/BemIntangivel";
+
+export class BemService {
+    private bemRepository: BemRepository;
+    private localRepository: LocalRepository;
+    private categoriaRepository: CategoriaRepository;
+
+    constructor() {
+        this.bemRepository = new BemRepository();
+        this.localRepository = new LocalRepository();
+        this.categoriaRepository = new CategoriaRepository();
+    }
+
+    async listarBens(): Promise<Bem[]> {
+        return this.bemRepository.findAll();
+    }
+
+    async obterBemPorId(cod_bem: number): Promise<Bem | null> {
+        return this.bemRepository.findById(cod_bem);
+    }
+
+    async obterBemPorNumeroPatrimonio(numero_patrimonio: string): Promise<Bem | null> {
+        return this.bemRepository.findByNumeroPatrimonio(numero_patrimonio);
+    }
+
+    async listarBensPorLocal(cod_local: number): Promise<Bem[]> {
+        return this.bemRepository.findByLocal(cod_local);
+    }
+
+    async listarBensPorCategoria(cod_categoria: number): Promise<Bem[]> {
+        return this.bemRepository.findByCategoria(cod_categoria);
+    }
+
+    async listarBensPorSetor(cod_setor: number): Promise<Bem[]> {
+        return this.bemRepository.findBySetor(cod_setor);
+    }
+
+    async listarBensPorStatus(status: string): Promise<Bem[]> {
+        return this.bemRepository.findByStatus(status);
+    }
+
+    // Métodos para Bens Tangíveis
+    async listarBensTangiveis(): Promise<BemTangivel[]> {
+        return this.bemRepository.findAllTangiveis();
+    }
+
+    async obterBemTangivelPorId(cod_bem: number): Promise<BemTangivel | null> {
+        return this.bemRepository.findTangivelById(cod_bem);
+    }
+
+    async criarBemTangivel(dadosBem: {
+        numero_patrimonio: string;
+        nome_bem: string;
+        descricao?: string;
+        marca?: string;
+        modelo?: string;
+        numero_serie?: string;
+        valor_aquisicao?: number;
+        data_aquisicao?: Date;
+        estado_conservacao?: string;
+        observacoes?: string;
+        cod_local: number;
+        cod_categoria: number;
+        // Campos específicos do bem tangível
+        peso?: number;
+        cor?: string;
+        material?: string;
+        dimensoes?: string;
+        movimentavel?: boolean;
+        fornecedor?: string;
+        numero_nota_fiscal?: string;
+        data_garantia?: Date;
+        taxa_depreciacao?: number;
+    }): Promise<BemTangivel> {
+        await this.validarDadosComuns(dadosBem);
+
+        return this.bemRepository.createTangivel(dadosBem);
+    }
+
+    // Métodos para Bens Intangíveis
+    async listarBensIntangiveis(): Promise<BemIntangivel[]> {
+        return this.bemRepository.findAllIntangiveis();
+    }
+
+    async obterBemIntangivelPorId(cod_bem: number): Promise<BemIntangivel | null> {
+        return this.bemRepository.findIntangivelById(cod_bem);
+    }
+
+    async criarBemIntangivel(dadosBem: {
+        numero_patrimonio: string;
+        nome_bem: string;
+        descricao?: string;
+        marca?: string;
+        modelo?: string;
+        numero_serie?: string;
+        valor_aquisicao?: number;
+        data_aquisicao?: Date;
+        estado_conservacao?: string;
+        observacoes?: string;
+        cod_local: number;
+        cod_categoria: number;
+        // Campos específicos do bem intangível
+        tipo_licenca?: string;
+        data_vencimento_licenca?: Date;
+        versao?: string;
+        desenvolvedor?: string;
+        chave_licenca?: string;
+        numero_usuarios_licenciados?: number;
+        plataforma?: string;
+        requisitos_sistema?: string;
+        renovacao_automatica?: boolean;
+        valor_renovacao?: number;
+    }): Promise<BemIntangivel> {
+        await this.validarDadosComuns(dadosBem);
+
+        return this.bemRepository.createIntangivel(dadosBem);
+    }
+
+    async atualizarBem(cod_bem: number, dadosBem: Partial<Bem>): Promise<Bem | null> {
+        const bemExistente = await this.bemRepository.findById(cod_bem);
+        if (!bemExistente) {
+            throw new Error("Bem não encontrado");
+        }
+
+        // Validar local e categoria se estiverem sendo alterados
+        if (dadosBem.cod_local) {
+            const local = await this.localRepository.findById(dadosBem.cod_local);
+            if (!local) {
+                throw new Error("Local não encontrado");
+            }
+        }
+
+        if (dadosBem.cod_categoria) {
+            const categoria = await this.categoriaRepository.findById(dadosBem.cod_categoria);
+            if (!categoria) {
+                throw new Error("Categoria não encontrada");
+            }
+        }
+
+        // Verificar se o novo número de patrimônio já existe (se estiver sendo alterado)
+        if (dadosBem.numero_patrimonio && dadosBem.numero_patrimonio !== bemExistente.numero_patrimonio) {
+            const bemComMesmoNumero = await this.bemRepository.findByNumeroPatrimonio(dadosBem.numero_patrimonio);
+            if (bemComMesmoNumero) {
+                throw new Error("Já existe um bem com este número de patrimônio");
+            }
+        }
+
+        return this.bemRepository.update(cod_bem, dadosBem);
+    }
+
+    async excluirBem(cod_bem: number): Promise<void> {
+        const bemExistente = await this.bemRepository.findById(cod_bem);
+        if (!bemExistente) {
+            throw new Error("Bem não encontrado");
+        }
+
+        await this.bemRepository.delete(cod_bem);
+    }
+
+    async obterEstatisticasPorStatus(): Promise<{ [key: string]: number }> {
+        return this.bemRepository.countByStatus();
+    }
+
+    private async validarDadosComuns(dadosBem: { 
+        numero_patrimonio: string; 
+        cod_local: number; 
+        cod_categoria: number; 
+    }): Promise<void> {
+        // Verificar se já existe um bem com o mesmo número de patrimônio
+        const bemExistente = await this.bemRepository.findByNumeroPatrimonio(dadosBem.numero_patrimonio);
+        if (bemExistente) {
+            throw new Error("Já existe um bem com este número de patrimônio");
+        }
+
+        // Verificar se o local existe
+        const local = await this.localRepository.findById(dadosBem.cod_local);
+        if (!local) {
+            throw new Error("Local não encontrado");
+        }
+
+        // Verificar se a categoria existe
+        const categoria = await this.categoriaRepository.findById(dadosBem.cod_categoria);
+        if (!categoria) {
+            throw new Error("Categoria não encontrada");
+        }
+    }
+}
