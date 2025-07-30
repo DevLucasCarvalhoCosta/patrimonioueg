@@ -19,6 +19,7 @@ export const AppDataSource = new DataSource({
     password: process.env.DB_PASSWORD || "password",
     database: process.env.DB_DATABASE || "patrimonioueg",
     synchronize: false, // Usar migrations em vez de synchronize
+    dropSchema: true, // Dropar schema antes de executar migrations (apenas para desenvolvimento)
     logging: process.env.NODE_ENV === "development",
     entities: [Usuario, Setor, Local, Categoria, Bem, BemTangivel, BemIntangivel],
     migrations: [
