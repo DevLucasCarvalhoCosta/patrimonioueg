@@ -21,7 +21,11 @@ export const AppDataSource = new DataSource({
     synchronize: false, // Usar migrations em vez de synchronize
     logging: process.env.NODE_ENV === "development",
     entities: [Usuario, Setor, Local, Categoria, Bem, BemTangivel, BemIntangivel],
-    migrations: ["src/migrations/*.ts"],
+    migrations: [
+        process.env.NODE_ENV === "development" 
+            ? "src/migrations/*.ts" 
+            : "dist/migrations/*.js"
+    ],
     subscribers: [],
     migrationsRun: true,
 });
