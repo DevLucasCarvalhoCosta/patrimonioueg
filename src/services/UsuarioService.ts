@@ -1,13 +1,14 @@
-import { AppDataSource } from '../config/database';
 import { Usuario } from '../entities/Usuario';
 import { SetorRepository } from '../repositories/SetorRepository';
+import { UsuarioRepository } from '../repositories/UsuarioRepository';
 import { criptografarSenha } from '../auth/authService';
 
 export class UsuarioService {
-    private repository = AppDataSource.getRepository(Usuario);
+    private repository: UsuarioRepository;
     private setorRepository: SetorRepository;
 
     constructor() {
+        this.repository = new UsuarioRepository();
         this.setorRepository = new SetorRepository();
     }
 
@@ -23,9 +24,7 @@ export class UsuarioService {
         const { senha, perfil = 'local', ...outrosDados } = dados;
 
         // Verifica se email já existe
-        const usuarioExistente = await this.repository.findOne({
-            where: { email: dados.email, ativo: true }
-        });
+    const usuarioExistente = await this.repository.findByEmailActive(dados.email);
 
         if (usuarioExistente) {
             throw new Error('Email já cadastrado');
@@ -39,52 +38,33 @@ export class UsuarioService {
 
         const senhaCriptografada = await criptografarSenha(senha);
 
-        const novoUsuario = this.repository.create({
+    const novoUsuario = this.repository.create({
             ...outrosDados,
             senha: senhaCriptografada,
             perfil
         });
 
-        return await this.repository.save(novoUsuario);
+    return await this.repository.save(novoUsuario as Usuario);
     }
 
     async buscarPorEmail(email: string) {
-        return await this.repository.findOne({ 
-            where: { email, ativo: true },
-            relations: ['setor']
-        });
+    return await this.repository.findByEmailActive(email);
     }
 
     async buscarPorId(id: number) {
-        return await this.repository.findOne({
-            where: { id_usuario: id, ativo: true },
-            relations: ['setor'],
-            select: ['id_usuario', 'nome', 'email', 'cargo', 'perfil', 'telefone', 'cod_setor', 'data_criacao', 'ativo']
-        });
+    return await this.repository.findByIdActive(id);
     }
 
     async listarTodos() {
-        return await this.repository.find({
-            where: { ativo: true },
-            relations: ['setor'],
-            select: ['id_usuario', 'nome', 'email', 'cargo', 'perfil', 'telefone', 'cod_setor', 'data_criacao', 'ativo'],
-            order: { nome: 'ASC' }
-        });
+    return await this.repository.findAllActive();
     }
 
     async listarPorSetor(cod_setor: number) {
-        return await this.repository.find({
-            where: { cod_setor, ativo: true },
-            relations: ['setor'],
-            select: ['id_usuario', 'nome', 'email', 'cargo', 'perfil', 'telefone', 'cod_setor', 'data_criacao', 'ativo'],
-            order: { nome: 'ASC' }
-        });
+    return await this.repository.findBySetorActive(cod_setor);
     }
 
     async atualizarUsuario(id: number, dados: Partial<Usuario>) {
-        const usuarioExistente = await this.repository.findOne({
-            where: { id_usuario: id, ativo: true }
-        });
+    const usuarioExistente = await this.repository.findByIdActive(id);
 
         if (!usuarioExistente) {
             throw new Error('Usuário não encontrado');
@@ -100,42 +80,32 @@ export class UsuarioService {
 
         // Verifica se o novo email já existe (se estiver sendo alterado)
         if (dados.email && dados.email !== usuarioExistente.email) {
-            const usuarioComMesmoEmail = await this.repository.findOne({
-                where: { email: dados.email, ativo: true }
-            });
+            const usuarioComMesmoEmail = await this.repository.findByEmailActive(dados.email);
             if (usuarioComMesmoEmail) {
                 throw new Error('Email já está sendo usado por outro usuário');
             }
         }
-
-        await this.repository.update(id, dados);
-        return await this.buscarPorId(id);
+        return await this.repository.update(id, dados);
     }
 
     async deletarUsuario(id: number) {
-        const usuarioExistente = await this.repository.findOne({
-            where: { id_usuario: id, ativo: true }
-        });
+    const usuarioExistente = await this.repository.findByIdActive(id);
 
         if (!usuarioExistente) {
             throw new Error('Usuário não encontrado');
         }
 
         // Desativar ao invés de deletar fisicamente
-        await this.repository.update(id, { ativo: false });
-        return true;
+    return await this.repository.deactivate(id);
     }
 
     async reativarUsuario(id: number) {
-        const usuario = await this.repository.findOne({
-            where: { id_usuario: id }
-        });
+    const usuario = await this.repository.findByIdAny(id);
 
         if (!usuario) {
             throw new Error('Usuário não encontrado');
         }
 
-        await this.repository.update(id, { ativo: true });
-        return await this.buscarPorId(id);
+    return await this.repository.reactivate(id);
     }
 }

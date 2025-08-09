@@ -5,6 +5,7 @@ declare global {
                 id: number;
                 perfil: 'admin' | 'local';
             };
+            files?: any;
         }
     }
 }

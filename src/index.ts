@@ -3,15 +3,19 @@ import dotenv from "dotenv";
 dotenv.config();
 
 import express from "express";
+import path from "path";
 import cors from "cors";
 import { AppDataSource } from "./config/database";
 import authRoutes from "./routes/authRoutes";
 import protectedRoutes from "./routes/protectedRoutes";
+import publicRoutes from "./routes/publicRoutes";
 
 // Inicializar o servidor Express
 const app = express();
 app.use(cors());
 app.use(express.json());
+// Servir arquivos estáticos de uploads
+app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
 
 // Rotas
 app.get("/", (_req, res) => {
@@ -19,6 +23,7 @@ app.get("/", (_req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/public", publicRoutes);
 app.use("/api", protectedRoutes);
 
 const PORT = process.env.PORT || 3000;

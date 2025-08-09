@@ -1,0 +1,115 @@
+import { Request, Response } from 'express';
+import { BemService } from '../services/BemService';
+
+export class BemController {
+    private bemService = new BemService();
+
+    async listarBens(req: Request, res: Response) {
+        try {
+            const bens = await this.bemService.listarBens();
+            res.json(bens);
+        } catch (error: any) {
+            res.status(500).json({ erro: error.message });
+        }
+    }
+
+    async obterBem(req: Request, res: Response) {
+        try {
+            const { cod_bem } = req.params;
+            const bem = await this.bemService.obterBemPorId(Number(cod_bem));
+            if (!bem) return res.status(404).json({ erro: 'Bem não encontrado' });
+            res.json(bem);
+        } catch (error: any) {
+            res.status(500).json({ erro: error.message });
+        }
+    }
+
+    async criarBemTangivel(req: Request, res: Response) {
+        try {
+            const bem = await this.bemService.criarBemTangivel(req.body);
+            res.status(201).json(bem);
+        } catch (error: any) {
+            res.status(400).json({ erro: error.message });
+        }
+    }
+
+    async criarBemIntangivel(req: Request, res: Response) {
+        try {
+            const bem = await this.bemService.criarBemIntangivel(req.body);
+            res.status(201).json(bem);
+        } catch (error: any) {
+            res.status(400).json({ erro: error.message });
+        }
+    }
+
+    async atualizarBem(req: Request, res: Response) {
+        try {
+            const { cod_bem } = req.params;
+            const bem = await this.bemService.atualizarBem(Number(cod_bem), req.body);
+            if (!bem) return res.status(404).json({ erro: 'Bem não encontrado' });
+            res.json(bem);
+        } catch (error: any) {
+            res.status(400).json({ erro: error.message });
+        }
+    }
+
+    async excluirBem(req: Request, res: Response) {
+        try {
+            const { cod_bem } = req.params;
+            await this.bemService.excluirBem(Number(cod_bem));
+            res.status(204).send();
+        } catch (error: any) {
+            res.status(400).json({ erro: error.message });
+        }
+    }
+
+    async listarBensTangiveis(req: Request, res: Response) {
+        try {
+            const bens = await this.bemService.listarBensTangiveis();
+            res.json(bens);
+        } catch (error: any) {
+            res.status(500).json({ erro: error.message });
+        }
+    }
+
+    async listarBensIntangiveis(req: Request, res: Response) {
+        try {
+            const bens = await this.bemService.listarBensIntangiveis();
+            res.json(bens);
+        } catch (error: any) {
+            res.status(500).json({ erro: error.message });
+        }
+    }
+
+    async obterEstatisticasPorStatus(req: Request, res: Response) {
+        try {
+            const stats = await this.bemService.obterEstatisticasPorStatus();
+            res.json(stats);
+        } catch (error: any) {
+            res.status(500).json({ erro: error.message });
+        }
+    }
+
+    // Upload/gestão de imagens
+    async uploadImagens(req: Request, res: Response) {
+        try {
+            const { cod_bem } = req.params;
+            const files = (req as any).files as Array<Express.Multer.File> | undefined;
+            const caminhos = (files || []).map(f => `/uploads/bens/${f.filename}`);
+            const atualizado = await this.bemService.atualizarImagens(Number(cod_bem), caminhos);
+            res.json(atualizado);
+        } catch (error: any) {
+            res.status(400).json({ erro: error.message });
+        }
+    }
+
+    async removerImagem(req: Request, res: Response) {
+        try {
+            const { cod_bem, index } = req.params;
+            const atualizado = await this.bemService.removerImagem(Number(cod_bem), Number(index) as 1|2|3);
+            res.json(atualizado);
+        } catch (error: any) {
+            res.status(400).json({ erro: error.message });
+        }
+    }
+}

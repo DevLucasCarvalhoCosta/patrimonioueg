@@ -41,6 +41,16 @@ export class Bem {
     @Column({ length: 255, nullable: true })
     observacoes?: string;
 
+    // Imagens do bem (armazenar caminhos relativos)
+    @Column({ length: 255, nullable: true })
+    imagem1?: string;
+
+    @Column({ length: 255, nullable: true })
+    imagem2?: string;
+
+    @Column({ length: 255, nullable: true })
+    imagem3?: string;
+
     @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
     data_criacao!: Date;
 

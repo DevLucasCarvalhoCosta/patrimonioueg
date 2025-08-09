@@ -189,4 +189,28 @@ export class BemService {
             throw new Error("Categoria não encontrada");
         }
     }
+
+    // Imagens
+    async atualizarImagens(cod_bem: number, caminhosRelativos: string[]): Promise<Bem | null> {
+        const bem = await this.bemRepository.findById(cod_bem);
+        if (!bem) throw new Error('Bem não encontrado');
+
+        const [i1, i2, i3] = caminhosRelativos;
+        return this.bemRepository.update(cod_bem, {
+            imagem1: i1 ?? bem.imagem1,
+            imagem2: i2 ?? bem.imagem2,
+            imagem3: i3 ?? bem.imagem3,
+        });
+    }
+
+    async removerImagem(cod_bem: number, index: 1 | 2 | 3): Promise<Bem | null> {
+        const bem = await this.bemRepository.findById(cod_bem);
+        if (!bem) throw new Error('Bem não encontrado');
+
+        const data: Partial<Bem> = {};
+        if (index === 1) data.imagem1 = null as any;
+        if (index === 2) data.imagem2 = null as any;
+        if (index === 3) data.imagem3 = null as any;
+        return this.bemRepository.update(cod_bem, data);
+    }
 }
