@@ -133,9 +133,136 @@ export class BemRepository {
             .groupBy('bem.status')
             .getRawMany();
 
-        return result.reduce((acc, item) => {
+        return result.reduce((acc: any, item: any) => {
             acc[item.status] = parseInt(item.count);
             return acc;
-        }, {});
+        }, {} as { [key: string]: number });
+    }
+
+    // Estatísticas com filtros opcionais
+    private applyFilters(qb: any, filter?: { cod_local?: number; cod_setor?: number }) {
+        if (filter?.cod_local) {
+            qb.andWhere('bem.cod_local = :cod_local', { cod_local: filter.cod_local });
+        }
+        if (filter?.cod_setor) {
+            qb.leftJoin('bem.local', 'lfilter').leftJoin('lfilter.setor', 'sfilter');
+            qb.andWhere('sfilter.cod_setor = :cod_setor', { cod_setor: filter.cod_setor });
+        }
+        return qb;
+    }
+
+    async statsByStatus(filter?: { cod_local?: number; cod_setor?: number }): Promise<{ [key: string]: number }> {
+        const qb = this.repository
+            .createQueryBuilder('bem')
+            .select('bem.status', 'status')
+            .addSelect('COUNT(*)', 'count')
+            .groupBy('bem.status');
+        this.applyFilters(qb, filter);
+        const result = await qb.getRawMany();
+        return result.reduce((acc: any, item: any) => {
+            acc[item.status] = parseInt(item.count);
+            return acc;
+        }, {} as { [key: string]: number });
+    }
+
+    async statsByTipo(filter?: { cod_local?: number; cod_setor?: number }): Promise<Array<{ tipo: string; count: number }>> {
+        const qb = this.repository
+            .createQueryBuilder('bem')
+            .select('bem.tipo_bem', 'tipo')
+            .addSelect('COUNT(*)', 'count')
+            .groupBy('bem.tipo_bem');
+        this.applyFilters(qb, filter);
+        const result = await qb.getRawMany();
+        return result.map((r: any) => ({ tipo: r.tipo, count: parseInt(r.count) }));
+    }
+
+    async statsByEstado(filter?: { cod_local?: number; cod_setor?: number }): Promise<Array<{ estado: string; count: number }>> {
+        const qb = this.repository
+            .createQueryBuilder('bem')
+            .select('bem.estado_conservacao', 'estado')
+            .addSelect('COUNT(*)', 'count')
+            .groupBy('bem.estado_conservacao');
+        this.applyFilters(qb, filter);
+        const result = await qb.getRawMany();
+        return result.map((r: any) => ({ estado: r.estado, count: parseInt(r.count) }));
+    }
+
+    async statsByCategoria(filter?: { cod_local?: number; cod_setor?: number }): Promise<Array<{ cod_categoria: number; nome_categoria: string; count: number }>> {
+        const qb = this.repository
+            .createQueryBuilder('bem')
+            .leftJoin('bem.categoria', 'cat')
+            .select('cat.cod_categoria', 'cod_categoria')
+            .addSelect('cat.nome_categoria', 'nome_categoria')
+            .addSelect('COUNT(*)', 'count')
+            .groupBy('cat.cod_categoria')
+            .addGroupBy('cat.nome_categoria');
+        this.applyFilters(qb, filter);
+        const result = await qb.getRawMany();
+        return result.map((r: any) => ({ cod_categoria: parseInt(r.cod_categoria), nome_categoria: r.nome_categoria, count: parseInt(r.count) }));
+    }
+
+    async statsByLocal(filter?: { cod_local?: number; cod_setor?: number }): Promise<Array<{ cod_local: number; nome_local: string; count: number }>> {
+        const qb = this.repository
+            .createQueryBuilder('bem')
+            .leftJoin('bem.local', 'loc')
+            .select('loc.cod_local', 'cod_local')
+            .addSelect('loc.nome_local', 'nome_local')
+            .addSelect('COUNT(*)', 'count')
+            .groupBy('loc.cod_local')
+            .addGroupBy('loc.nome_local');
+        this.applyFilters(qb, filter);
+        const result = await qb.getRawMany();
+        return result.map((r: any) => ({ cod_local: parseInt(r.cod_local), nome_local: r.nome_local, count: parseInt(r.count) }));
+    }
+
+    async statsBySetor(filter?: { cod_local?: number; cod_setor?: number }): Promise<Array<{ cod_setor: number; nome_setor: string; count: number }>> {
+        const qb = this.repository
+            .createQueryBuilder('bem')
+            .leftJoin('bem.local', 'loc')
+            .leftJoin('loc.setor', 'set')
+            .select('set.cod_setor', 'cod_setor')
+            .addSelect('set.nome_setor', 'nome_setor')
+            .addSelect('COUNT(*)', 'count')
+            .groupBy('set.cod_setor')
+            .addGroupBy('set.nome_setor');
+        this.applyFilters(qb, filter);
+        const result = await qb.getRawMany();
+        return result.map((r: any) => ({ cod_setor: parseInt(r.cod_setor), nome_setor: r.nome_setor, count: parseInt(r.count) }));
+    }
+
+    async statsByAnoAquisicao(filter?: { cod_local?: number; cod_setor?: number }): Promise<Array<{ ano: number; count: number }>> {
+        const qb = this.repository
+            .createQueryBuilder('bem')
+            .select("EXTRACT(YEAR FROM bem.data_aquisicao)", 'ano')
+            .addSelect('COUNT(*)', 'count')
+            .where('bem.data_aquisicao IS NOT NULL')
+            .groupBy('EXTRACT(YEAR FROM bem.data_aquisicao)')
+            .orderBy('ano', 'ASC');
+        this.applyFilters(qb, filter);
+        const result = await qb.getRawMany();
+        return result.map((r: any) => ({ ano: parseInt(r.ano), count: parseInt(r.count) }));
+    }
+
+    async sumValor(filter?: { cod_local?: number; cod_setor?: number }): Promise<number> {
+        const qb = this.repository
+            .createQueryBuilder('bem')
+            .select('COALESCE(SUM(bem.valor_aquisicao), 0)', 'total');
+        this.applyFilters(qb, filter);
+        const r = await qb.getRawOne();
+        return parseFloat(r?.total || 0);
+    }
+
+    async sumValorPorCategoria(filter?: { cod_local?: number; cod_setor?: number }): Promise<Array<{ cod_categoria: number; nome_categoria: string; total: number }>> {
+        const qb = this.repository
+            .createQueryBuilder('bem')
+            .leftJoin('bem.categoria', 'cat')
+            .select('cat.cod_categoria', 'cod_categoria')
+            .addSelect('cat.nome_categoria', 'nome_categoria')
+            .addSelect('COALESCE(SUM(bem.valor_aquisicao), 0)', 'total')
+            .groupBy('cat.cod_categoria')
+            .addGroupBy('cat.nome_categoria');
+        this.applyFilters(qb, filter);
+        const result = await qb.getRawMany();
+        return result.map((r: any) => ({ cod_categoria: parseInt(r.cod_categoria), nome_categoria: r.nome_categoria, total: parseFloat(r.total) }));
     }
 }

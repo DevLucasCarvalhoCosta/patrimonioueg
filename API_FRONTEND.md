@@ -114,6 +114,28 @@ Headers:
     - `GET /bens/tangiveis`
     - `GET /bens/intangiveis`
     - `GET /bens-estatisticas` — (somente `admin`) resumo por status
+      - Filtros opcionais por query string: `?cod_setor=ID`, `?cod_local=ID`
+      - Ex.: `/bens-estatisticas?cod_setor=2`
+      - Resposta exemplo:
+        ```json
+        { "ativo": 42, "baixado": 3, "manutenção": 2 }
+        ```
+    - `GET /bens-estatisticas/painel` — (somente `admin`) estatísticas completas para dashboard
+      - Filtros opcionais: `?cod_setor=ID`, `?cod_local=ID`
+      - Resposta (shape):
+        ```json
+        {
+          "porStatus": { "ativo": 42, "baixado": 3 },
+          "porTipo": [ { "tipo": "tangivel", "count": 30 }, { "tipo": "intangivel", "count": 15 } ],
+          "porEstado": [ { "estado": "bom", "count": 35 } ],
+          "porCategoria": [ { "cod_categoria": 5, "nome_categoria": "Informática", "count": 20 } ],
+          "porLocal": [ { "cod_local": 10, "nome_local": "Lab 1", "count": 12 } ],
+          "porSetor": [ { "cod_setor": 2, "nome_setor": "TI", "count": 25 } ],
+          "porAnoAquisicao": [ { "ano": 2022, "count": 12 } ],
+          "totalValorAquisicao": 123456.78,
+          "totalValorPorCategoria": [ { "cod_categoria": 5, "nome_categoria": "Informática", "total": 98765.43 } ]
+        }
+        ```
   - CRUD de bens (somente `admin`):
     - `POST /bens/tangivel` — body típico:
       ```json

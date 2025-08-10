@@ -59,6 +59,7 @@ router.post('/bens/intangivel', autenticar, autorizarPerfil('admin'), (req, res)
 router.put('/bens/:cod_bem', autenticar, autorizarPerfil('admin'), (req, res) => bemController.atualizarBem(req, res));
 router.delete('/bens/:cod_bem', autenticar, autorizarPerfil('admin'), (req, res) => bemController.excluirBem(req, res));
 router.get('/bens-estatisticas', autenticar, autorizarPerfil('admin'), (req, res) => bemController.obterEstatisticasPorStatus(req, res));
+router.get('/bens-estatisticas/painel', autenticar, autorizarPerfil('admin'), (req, res) => bemController.obterPainelEstatisticas(req, res));
 
 // Upload de até 3 imagens para um bem (admin)
 router.post('/bens/:cod_bem/imagens', autenticar, autorizarPerfil('admin'), uploadBens.array('imagens', 3), (req, res) =>

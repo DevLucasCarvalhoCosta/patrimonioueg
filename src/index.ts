@@ -14,8 +14,9 @@ import publicRoutes from "./routes/publicRoutes";
 const app = express();
 app.use(cors());
 app.use(express.json());
-// Servir arquivos estáticos de uploads
-app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
+// Servir arquivos estáticos de uploads usando diretório configurável via .env
+const UPLOAD_DIR = process.env.UPLOAD_DIR || path.resolve(process.cwd(), 'uploads');
+app.use('/uploads', express.static(UPLOAD_DIR));
 
 // Rotas
 app.get("/", (_req, res) => {
@@ -25,6 +26,8 @@ app.get("/", (_req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/public", publicRoutes);
 app.use("/api", protectedRoutes);
+// Também expor rotas públicas sob /api para compatibilidade (ex.: /api/categorias)
+app.use("/api", publicRoutes);
 
 const PORT = process.env.PORT || 3000;
 

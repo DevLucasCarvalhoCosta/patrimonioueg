@@ -83,8 +83,25 @@ export class BemController {
 
     async obterEstatisticasPorStatus(req: Request, res: Response) {
         try {
-            const stats = await this.bemService.obterEstatisticasPorStatus();
+            const filtro = {
+                cod_local: req.query.cod_local ? Number(req.query.cod_local) : undefined,
+                cod_setor: req.query.cod_setor ? Number(req.query.cod_setor) : undefined,
+            };
+            const stats = await this.bemService.obterEstatisticasPorStatus(filtro);
             res.json(stats);
+        } catch (error: any) {
+            res.status(500).json({ erro: error.message });
+        }
+    }
+
+    async obterPainelEstatisticas(req: Request, res: Response) {
+        try {
+            const filtro = {
+                cod_local: req.query.cod_local ? Number(req.query.cod_local) : undefined,
+                cod_setor: req.query.cod_setor ? Number(req.query.cod_setor) : undefined,
+            };
+            const data = await this.bemService.obterPainelEstatisticas(filtro);
+            res.json(data);
         } catch (error: any) {
             res.status(500).json({ erro: error.message });
         }

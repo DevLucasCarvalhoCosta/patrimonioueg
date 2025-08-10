@@ -162,8 +162,34 @@ export class BemService {
         await this.bemRepository.delete(cod_bem);
     }
 
-    async obterEstatisticasPorStatus(): Promise<{ [key: string]: number }> {
-        return this.bemRepository.countByStatus();
+    async obterEstatisticasPorStatus(filtro?: { cod_local?: number; cod_setor?: number }): Promise<{ [key: string]: number }> {
+        return this.bemRepository.statsByStatus(filtro);
+    }
+
+    async obterPainelEstatisticas(filtro?: { cod_local?: number; cod_setor?: number }) {
+        const [porStatus, porTipo, porEstado, porCategoria, porLocal, porSetor, porAno, totalValor, totalPorCategoria] = await Promise.all([
+            this.bemRepository.statsByStatus(filtro),
+            this.bemRepository.statsByTipo(filtro),
+            this.bemRepository.statsByEstado(filtro),
+            this.bemRepository.statsByCategoria(filtro),
+            this.bemRepository.statsByLocal(filtro),
+            this.bemRepository.statsBySetor(filtro),
+            this.bemRepository.statsByAnoAquisicao(filtro),
+            this.bemRepository.sumValor(filtro),
+            this.bemRepository.sumValorPorCategoria(filtro),
+        ]);
+
+        return {
+            porStatus,
+            porTipo,
+            porEstado,
+            porCategoria,
+            porLocal,
+            porSetor,
+            porAnoAquisicao: porAno,
+            totalValorAquisicao: totalValor,
+            totalValorPorCategoria: totalPorCategoria,
+        };
     }
 
     private async validarDadosComuns(dadosBem: { 
