@@ -40,10 +40,15 @@ export class UsuarioRepository {
             relations: ['setor'],
             select: ['id_usuario', 'nome', 'email', 'cargo', 'perfil', 'telefone', 'cod_setor', 'data_criacao', 'ativo']
         });
+    }    async findByIdAny(id: number) {
+        return this.repository.findOne({ where: { id_usuario: id } });
     }
 
-    async findByIdAny(id: number) {
-        return this.repository.findOne({ where: { id_usuario: id } });
+    async findById(id: number) {
+        return this.repository.findOne({ 
+            where: { id_usuario: id },
+            relations: ['setor']
+        });
     }
 
     create(data: Partial<Usuario>) {

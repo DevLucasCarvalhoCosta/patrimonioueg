@@ -2,7 +2,8 @@
 # Execute com: PowerShell -ExecutionPolicy Bypass -File install.ps1
 
 Write-Host "===============================================" -ForegroundColor Blue
-Write-Host "🚀 PatrimônioUEG - Script de Instalação" -ForegroundColor Blue
+Write-Host "🏛️ PatrimônioUEG - Instalação Automática" -ForegroundColor Blue
+Write-Host "Sistema Completo de Gestão de Patrimônio" -ForegroundColor Blue
 Write-Host "===============================================" -ForegroundColor Blue
 Write-Host ""
 
@@ -121,8 +122,18 @@ Write-Host "npm run dev" -ForegroundColor Yellow -NoNewline
 Write-Host " (para iniciar o servidor)"
 Write-Host ""
 Write-Host "📚 Documentação disponível em:" -ForegroundColor Blue
-Write-Host "- README.md"
-Write-Host "- API_EXAMPLES.md"
-Write-Host "- DEPLOY.md"
+Write-Host "- README.md - Guia principal do projeto"
+Write-Host "- API_FRONTEND.md - Guia de integração para frontend"
+Write-Host "- TRANSFERENCIAS.md - Sistema de transferências de bens"
+Write-Host ""
+Write-Host "🔄 Funcionalidades incluídas:" -ForegroundColor Cyan
+Write-Host "✅ Gestão completa de patrimônio (bens, locais, categorias)"
+Write-Host "✅ Sistema avançado de transferências entre locais"
+Write-Host "✅ Controle de acesso por perfis (admin/local)"
+Write-Host "✅ Upload de imagens para bens"
+Write-Host "✅ Relatórios e estatísticas detalhadas"
+Write-Host "✅ API REST completa para integração"
+Write-Host ""
+Write-Host "🌐 Após inicializar, acesse: http://localhost:3000" -ForegroundColor Green
 Write-Host ""
 Read-Host "Pressione Enter para finalizar"

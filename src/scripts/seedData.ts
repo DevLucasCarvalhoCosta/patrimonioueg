@@ -4,16 +4,19 @@ import { SetorService } from "../services/SetorService";
 import { LocalService } from "../services/LocalService";
 import { CategoriaService } from "../services/CategoriaService";
 import { UsuarioService } from "../services/UsuarioService";
+import { TransferenciaBemService } from "../services/TransferenciaBemService";
+import { BemService } from "../services/BemService";
 
 async function popularDadosIniciais() {
     try {
         console.log("🔄 Inicializando conexão com o banco de dados...");
         await AppDataSource.initialize();
-        
-        const setorService = new SetorService();
+          const setorService = new SetorService();
         const localService = new LocalService();
         const categoriaService = new CategoriaService();
         const usuarioService = new UsuarioService();
+        const transferenciaService = new TransferenciaBemService();
+        const bemService = new BemService();
 
         console.log("📋 Criando setores iniciais...");
         
@@ -216,7 +219,48 @@ async function popularDadosIniciais() {
                 console.log(`✅ Administrador definido como responsável pelo setor de TI`);
             } catch (error) {
                 console.log(`⚠️  Erro ao definir responsável: ${error}`);
+            }        }
+
+        // Criar algumas transferências de exemplo para demonstrar o sistema
+        console.log("📦 Criando transferências de exemplo...");
+        try {
+            // Buscar alguns bens e locais para criar transferências
+            const bens = await bemService.listarBens();
+            const locais = await localService.listarLocais();
+            
+            if (bens.length >= 2 && locais.length >= 2 && adminUser) {
+                // Criar transferência executada (histórico)
+                const transferencia1 = await transferenciaService.solicitarTransferencia({
+                    cod_bem: bens[0].cod_bem,
+                    cod_local_destino: locais[1].cod_local,
+                    id_usuario_solicitante: adminUser.id_usuario,
+                    motivo: "Relocação para melhor utilização do equipamento",
+                    observacoes_origem: "Bem em bom estado de conservação"
+                });
+
+                await transferenciaService.aprovarTransferencia(transferencia1.cod_transferencia, {
+                    id_usuario_aprovador: adminUser.id_usuario,
+                    observacoes_aprovacao: "Transferência aprovada para otimização dos recursos",
+                    estado_conservacao_destino: "bom"
+                });
+
+                await transferenciaService.executarTransferencia(transferencia1.cod_transferencia);
+                console.log("✅ Transferência executada criada como exemplo");
+
+                // Criar transferência pendente
+                if (bens.length >= 3) {
+                    await transferenciaService.solicitarTransferencia({
+                        cod_bem: bens[2].cod_bem,
+                        cod_local_destino: locais[0].cod_local,
+                        id_usuario_solicitante: adminUser.id_usuario,
+                        motivo: "Necessidade do setor de destino",
+                        observacoes_origem: "Equipamento subutilizado no local atual"
+                    });
+                    console.log("✅ Transferência pendente criada como exemplo");
+                }
             }
+        } catch (error) {
+            console.log("⚠️  Erro ao criar transferências de exemplo:", (error as Error).message);
         }
 
         await AppDataSource.destroy();

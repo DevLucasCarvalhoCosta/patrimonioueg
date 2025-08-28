@@ -1,40 +1,69 @@
-# 🏛️ PatrimônioUEG - Sistema de Autenticação
+# 🏛️ PatrimônioUEG - Sistema de Gestão de Patrimônio
 
-Sistema de backend para gestão de patrimônio da UEG com autenticação JWT e controle de acesso por perfis.
+Sistema completo de backend para gestão de patrimônio da UEG com autenticação, controle de acesso, gestão de bens e **sistema avançado de transferências**.
 
-## 🚀 Funcionalidades
+## 🚀 Funcionalidades Principais
 
+### **Autenticação e Autorização**
 - ✅ **Autenticação JWT** - Login seguro com tokens
 - ✅ **Autorização por perfil** - Controle de acesso (admin/local)
 - ✅ **Criptografia de senhas** - Bcrypt para segurança
 - ✅ **Middleware de proteção** - Rotas protegidas
-- ✅ **TypeORM** - ORM para PostgreSQL
-- ✅ **Arquitetura MVC** - Organização do código
+
+### **Gestão de Patrimônio**
+- ✅ **Gestão de Bens** - Tangíveis e Intangíveis
+- ✅ **Controle de Locais** - Organização por setores
+- ✅ **Categorização** - Classificação dos bens
+- ✅ **Upload de Imagens** - Até 3 fotos por bem
+- ✅ **Relatórios e Estatísticas** - Dashboards completos
+
+### **🔄 Sistema de Transferências** ⭐ **NOVO**
+- ✅ **Solicitação de Transferência** - Qualquer usuário pode solicitar
+- ✅ **Fluxo de Aprovação** - Administradores aprovam/rejeitam
+- ✅ **Execução Controlada** - Transferência física rastreada
+- ✅ **Histórico Completo** - Rastreabilidade total dos bens
+- ✅ **Auditoria Avançada** - Logs detalhados de movimentação
 
 ## 🧱 Stack Tecnológica
 
-- Node.js + Express
-- TypeScript
-- TypeORM
-- PostgreSQL
-- JWT (jsonwebtoken)
-- Bcrypt
-- Dotenv
+- **Node.js + Express** - Backend framework
+- **TypeScript** - Tipagem estática
+- **TypeORM** - ORM para PostgreSQL
+- **PostgreSQL** - Banco de dados relacional
+- **JWT** - Autenticação segura
+- **Bcrypt** - Criptografia de senhas
+- **Multer** - Upload de arquivos
+- **Dotenv** - Variáveis de ambiente
 
 ## 📁 Estrutura do Projeto
 
 ```
 src/
-├── auth/           # Serviços de autenticação
-├── config/         # Configurações (banco de dados)
-├── controllers/    # Controllers (MVC)
-├── entities/       # Entidades do banco
-├── middlewares/    # Middlewares de auth
-├── routes/         # Rotas da API
-├── services/       # Serviços de negócio
-├── types/          # Tipos TypeScript
-└── index.ts        # Arquivo principal
+├── auth/              # Serviços de autenticação
+├── config/            # Configurações (banco, upload)
+├── controllers/       # Controllers (MVC)
+├── entities/          # Entidades do banco
+├── middlewares/       # Middlewares de auth
+├── migrations/        # Migrações do banco
+├── repositories/      # Camada de acesso a dados
+├── routes/            # Rotas da API
+├── services/          # Serviços de negócio
+├── scripts/           # Scripts de setup
+├── types/             # Tipos TypeScript
+└── index.ts           # Arquivo principal
 ```
+
+## 🔄 Sistema de Transferências
+
+O sistema inclui um **módulo avançado de transferências** que permite:
+
+- **Solicitação**: Usuários podem solicitar movimentação de bens
+- **Aprovação**: Administradores controlam o fluxo de aprovação
+- **Execução**: Transferência física é registrada no sistema
+- **Auditoria**: Histórico completo de todas as movimentações
+- **Relatórios**: Estatísticas e análises de transferências
+
+📖 **[Ver documentação completa das transferências](TRANSFERENCIAS.md)**
 
 ## ⚙️ Configuração
 

@@ -10,10 +10,38 @@ pipelines:
             - mkdir -p ~/.ssh
             - echo "$SSH_KEY" > ~/.ssh/id_ed25519
             - chmod 600 ~/.ssh/id_ed25519
+            - echo "🚀 Iniciando deploy..."
             - ssh -p 8740 -o StrictHostKeyChecking=no usuario@200.137.241.42 '
-                cd ~/patrimonioueg &&
-                git pull origin main &&
-                npm install &&
-                npm run build &&
-                pm2 restart patrimonioueg
+                set -e
+                echo "📂 Navegando para diretório do projeto..."
+                cd ~/patrimonioueg
+                
+                echo "🔄 Fazendo backup do .env atual..."
+                cp .env .env.backup || true
+                
+                echo "📥 Atualizando código..."
+                git pull origin main
+                
+                echo "📦 Instalando dependências..."
+                npm ci --production=false
+                
+                echo "🔨 Fazendo build..."
+                npm run build
+                
+                echo "🗃️ Executando migrações..."
+                npm run migration:run || true
+                
+                echo "📁 Criando diretório de logs..."
+                mkdir -p logs
+                
+                echo "🔄 Reiniciando aplicação..."
+                if pm2 list | grep -q "patrimonioueg"; then
+                  pm2 restart patrimonioueg
+                else
+                  pm2 start ecosystem.config.js
+                  pm2 save
+                fi
+                
+                echo "✅ Deploy concluído!"
+                pm2 status patrimonioueg
               '

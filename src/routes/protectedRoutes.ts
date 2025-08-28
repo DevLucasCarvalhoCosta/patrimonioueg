@@ -6,6 +6,7 @@ import { BemController } from '../controllers/BemController';
 import { CategoriaController } from '../controllers/CategoriaController';
 import { LocalController } from '../controllers/LocalController';
 import { uploadBens, bensPublicPath } from '../config/upload';
+import transferenciasRoutes from './transferenciasRoutes';
 
 const router = express.Router();
 const usuarioController = new UsuarioController();
@@ -82,5 +83,8 @@ router.put('/locais/:cod_local', autenticar, autorizarPerfil('admin'), (req, res
 router.delete('/locais/:cod_local', autenticar, autorizarPerfil('admin'), (req, res) => localController.excluirLocal(req, res));
 router.get('/locais/:cod_local/bens', autenticar, (req, res) => localController.obterLocalComBens(req, res));
 router.get('/locais/:cod_local/contar-bens', autenticar, (req, res) => localController.contarBensPorLocal(req, res));
+
+// Incluir rotas de transferências
+router.use(transferenciasRoutes);
 
 export default router;

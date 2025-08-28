@@ -188,8 +188,78 @@ Headers:
   - `PUT /locais/:cod_local`
   - `DELETE /locais/:cod_local`
   - Info adicionais (qualquer autenticado):
-    - `GET /locais/:cod_local/bens`
-    - `GET /locais/:cod_local/contar-bens` — `{ quantidade: number }`
+    - `GET /locais/:cod_local/bens`    - `GET /locais/:cod_local/contar-bens` — `{ quantidade: number }`
+
+## 🔄 Sistema de Transferências de Bens
+
+### Rotas de Transferências (todas protegidas)
+
+- **Solicitação de Transferência** (qualquer usuário autenticado)
+  - `POST /transferencias`
+    ```json
+    {
+      "cod_bem": 123,
+      "cod_local_destino": 45,
+      "motivo": "Relocação necessária",
+      "observacoes_origem": "Bem em bom estado",
+      "estado_conservacao_origem": "bom"
+    }
+    ```
+
+- **Gestão de Transferências** (apenas admin)
+  - `PUT /transferencias/:cod_transferencia/aprovar`
+    ```json
+    {
+      "observacoes_aprovacao": "Aprovado",
+      "observacoes_destino": "Local adequado",
+      "estado_conservacao_destino": "bom"
+    }
+    ```
+  - `PUT /transferencias/:cod_transferencia/executar`
+  - `PUT /transferencias/:cod_transferencia/rejeitar`
+    ```json
+    {
+      "observacoes_aprovacao": "Motivo da rejeição"
+    }
+    ```
+
+- **Cancelamento** (solicitante ou admin)
+  - `PUT /transferencias/:cod_transferencia/cancelar`
+    ```json
+    {
+      "motivo": "Motivo do cancelamento"
+    }
+    ```
+
+- **Consultas**
+  - `GET /transferencias` — lista todas (apenas admin)
+  - `GET /transferencias/minhas?tipo=solicitante` — minhas transferências
+  - `GET /transferencias/pendentes` — pendentes (apenas admin)
+  - `GET /transferencias/:cod_transferencia` — transferência específica
+  - `GET /bens/:cod_bem/transferencias` — histórico do bem
+  - `GET /locais/:cod_local/transferencias?tipo=origem` — por local
+  - `GET /setores/:cod_setor/transferencias?tipo=destino` — por setor
+
+- **Estatísticas** (apenas admin)
+  - `GET /transferencias/estatisticas`
+  - `GET /transferencias/estatisticas/periodo?data_inicio=2025-01-01&data_fim=2025-12-31`
+
+### Formato de Resposta TransferenciaBem
+```json
+{
+  "cod_transferencia": 1,
+  "cod_bem": 123,
+  "cod_local_origem": 10,
+  "cod_local_destino": 45,
+  "status": "pendente",
+  "motivo": "Relocação",
+  "data_solicitacao": "2025-08-27T10:00:00Z",
+  "bem": { "numero_patrimonio": "ABC-123", "nome_bem": "Notebook" },
+  "localOrigem": { "nome_local": "Lab 1", "setor": { "nome_setor": "TI" } },
+  "localDestino": { "nome_local": "Lab 2", "setor": { "nome_setor": "Física" } },
+  "usuarioSolicitante": { "nome": "João Silva" }
+}
+```
 
 ## Acesso a Imagens
 - As URLs retornadas em `imagem1..3` começam com `/uploads/bens/...`.
