@@ -4,101 +4,55 @@ import { TransferenciaBemService } from '../services/TransferenciaBemService';
 export class TransferenciaBemController {
     private transferenciaService = new TransferenciaBemService();
 
-    async solicitarTransferencia(req: Request, res: Response) {
-        try {
-            const { cod_bem, cod_local_destino, motivo, observacoes_origem, estado_conservacao_origem } = req.body;
-            const id_usuario_solicitante = (req as any).usuario.id_usuario;
-
-            const transferencia = await this.transferenciaService.solicitarTransferencia({
-                cod_bem,
-                cod_local_destino,
-                id_usuario_solicitante,
-                motivo,
-                observacoes_origem,
-                estado_conservacao_origem
-            });
-
-            res.status(201).json(transferencia);
-        } catch (error: any) {
-            res.status(400).json({ erro: error.message });
-        }
-    }
-
-    async aprovarTransferencia(req: Request, res: Response) {
-        try {
-            const { cod_transferencia } = req.params;
-            const { observacoes_aprovacao, observacoes_destino, estado_conservacao_destino } = req.body;
-            const id_usuario_aprovador = (req as any).usuario.id_usuario;
-
-            const transferencia = await this.transferenciaService.aprovarTransferencia(
-                Number(cod_transferencia),
-                {
-                    id_usuario_aprovador,
-                    observacoes_aprovacao,
-                    observacoes_destino,
-                    estado_conservacao_destino
-                }
-            );
-
-            res.json(transferencia);
-        } catch (error: any) {
-            res.status(400).json({ erro: error.message });
-        }
-    }
-
+    /**
+     * Executar transferência diretamente (apenas admins)
+     * POST /api/transferencias/executar
+     */
     async executarTransferencia(req: Request, res: Response) {
         try {
-            const { cod_transferencia } = req.params;
-            const transferencia = await this.transferenciaService.executarTransferencia(Number(cod_transferencia));
-            res.json(transferencia);
-        } catch (error: any) {
-            res.status(400).json({ erro: error.message });
-        }
-    }
+            const { 
+                cod_bem, 
+                cod_local_destino, 
+                motivo, 
+                observacoes, 
+                estado_conservacao_origem, 
+                estado_conservacao_destino 
+            } = req.body;
+            
+            const id_usuario_responsavel = (req as any).usuario.id_usuario;
 
-    async rejeitarTransferencia(req: Request, res: Response) {
-        try {
-            const { cod_transferencia } = req.params;
-            const { observacoes_aprovacao } = req.body;
-            const id_usuario_aprovador = (req as any).usuario.id_usuario;
-
-            if (!observacoes_aprovacao) {
-                return res.status(400).json({ erro: 'Observações são obrigatórias para rejeitar uma transferência' });
+            // Verificar se é admin
+            if ((req as any).usuario.perfil !== 'admin') {
+                return res.status(403).json({ 
+                    erro: 'Apenas administradores podem executar transferências' 
+                });
             }
 
-            const transferencia = await this.transferenciaService.rejeitarTransferencia(
-                Number(cod_transferencia),
-                {
-                    id_usuario_aprovador,
-                    observacoes_aprovacao
-                }
-            );
+            const transferencia = await this.transferenciaService.executarTransferencia({
+                cod_bem,
+                cod_local_destino,
+                id_usuario_responsavel,
+                motivo,
+                observacoes,
+                estado_conservacao_origem,
+                estado_conservacao_destino
+            });
 
-            res.json(transferencia);
+            res.status(201).json({
+                sucesso: true,
+                mensagem: 'Transferência executada com sucesso',
+                transferencia
+            });
         } catch (error: any) {
             res.status(400).json({ erro: error.message });
         }
     }
 
-    async cancelarTransferencia(req: Request, res: Response) {
-        try {
-            const { cod_transferencia } = req.params;
-            const { motivo } = req.body;
-            const id_usuario = (req as any).usuario.id_usuario;
-
-            const transferencia = await this.transferenciaService.cancelarTransferencia(
-                Number(cod_transferencia),
-                id_usuario,
-                motivo
-            );
-
-            res.json(transferencia);
-        } catch (error: any) {
-            res.status(400).json({ erro: error.message });
-        }
-    }
-
-    async listarTransferencias(req: Request, res: Response) {
+    /**
+     * Listar todas as transferências
+     * GET /api/transferencias
+     */
+    async listar(req: Request, res: Response) {
         try {
             const transferencias = await this.transferenciaService.listarTransferencias();
             res.json(transferencias);
@@ -107,11 +61,15 @@ export class TransferenciaBemController {
         }
     }
 
-    async obterTransferencia(req: Request, res: Response) {
+    /**
+     * Obter transferência por ID
+     * GET /api/transferencias/:cod_transferencia
+     */
+    async obterPorId(req: Request, res: Response) {
         try {
             const { cod_transferencia } = req.params;
             const transferencia = await this.transferenciaService.obterTransferenciaPorId(Number(cod_transferencia));
-            
+
             if (!transferencia) {
                 return res.status(404).json({ erro: 'Transferência não encontrada' });
             }
@@ -122,17 +80,11 @@ export class TransferenciaBemController {
         }
     }
 
-    async listarTransferenciasPorStatus(req: Request, res: Response) {
-        try {
-            const { status } = req.params;
-            const transferencias = await this.transferenciaService.listarTransferenciasPorStatus(status);
-            res.json(transferencias);
-        } catch (error: any) {
-            res.status(500).json({ erro: error.message });
-        }
-    }
-
-    async listarTransferenciasPorBem(req: Request, res: Response) {
+    /**
+     * Listar transferências por bem (histórico)
+     * GET /api/transferencias/bem/:cod_bem
+     */
+    async listarPorBem(req: Request, res: Response) {
         try {
             const { cod_bem } = req.params;
             const transferencias = await this.transferenciaService.listarTransferenciasPorBem(Number(cod_bem));
@@ -142,10 +94,15 @@ export class TransferenciaBemController {
         }
     }
 
-    async listarTransferenciasPorLocal(req: Request, res: Response) {
+    /**
+     * Listar transferências por local
+     * GET /api/transferencias/local/:cod_local?tipo=origem|destino|ambos
+     */
+    async listarPorLocal(req: Request, res: Response) {
         try {
             const { cod_local } = req.params;
             const { tipo = 'ambos' } = req.query;
+            
             const transferencias = await this.transferenciaService.listarTransferenciasPorLocal(
                 Number(cod_local), 
                 tipo as 'origem' | 'destino' | 'ambos'
@@ -156,10 +113,15 @@ export class TransferenciaBemController {
         }
     }
 
-    async listarTransferenciasPorSetor(req: Request, res: Response) {
+    /**
+     * Listar transferências por setor
+     * GET /api/transferencias/setor/:cod_setor?tipo=origem|destino|ambos
+     */
+    async listarPorSetor(req: Request, res: Response) {
         try {
             const { cod_setor } = req.params;
             const { tipo = 'ambos' } = req.query;
+            
             const transferencias = await this.transferenciaService.listarTransferenciasPorSetor(
                 Number(cod_setor), 
                 tipo as 'origem' | 'destino' | 'ambos'
@@ -170,29 +132,24 @@ export class TransferenciaBemController {
         }
     }
 
-    async listarMinhasTransferencias(req: Request, res: Response) {
+    /**
+     * Listar transferências por usuário responsável
+     * GET /api/transferencias/usuario/:id_usuario
+     */
+    async listarPorUsuario(req: Request, res: Response) {
         try {
-            const id_usuario = (req as any).usuario.id_usuario;
-            const { tipo = 'ambos' } = req.query;
-            const transferencias = await this.transferenciaService.listarTransferenciasPorUsuario(
-                id_usuario, 
-                tipo as 'solicitante' | 'aprovador' | 'ambos'
-            );
+            const { id_usuario } = req.params;
+            const transferencias = await this.transferenciaService.listarTransferenciasPorUsuario(Number(id_usuario));
             res.json(transferencias);
         } catch (error: any) {
             res.status(500).json({ erro: error.message });
         }
     }
 
-    async listarTransferenciasPendentes(req: Request, res: Response) {
-        try {
-            const transferencias = await this.transferenciaService.listarTransferenciasPendentes();
-            res.json(transferencias);
-        } catch (error: any) {
-            res.status(500).json({ erro: error.message });
-        }
-    }
-
+    /**
+     * Obter estatísticas de transferências
+     * GET /api/transferencias/estatisticas
+     */
     async obterEstatisticas(req: Request, res: Response) {
         try {
             const estatisticas = await this.transferenciaService.obterEstatisticas();
@@ -202,27 +159,37 @@ export class TransferenciaBemController {
         }
     }
 
+    /**
+     * Obter estatísticas por período
+     * GET /api/transferencias/estatisticas/periodo?dataInicio=2024-01-01&dataFim=2024-12-31
+     */
     async obterEstatisticasPorPeriodo(req: Request, res: Response) {
         try {
-            const { data_inicio, data_fim } = req.query;
+            const { dataInicio, dataFim } = req.query;
 
-            if (!data_inicio || !data_fim) {
-                return res.status(400).json({ erro: 'Parâmetros data_inicio e data_fim são obrigatórios' });
+            if (!dataInicio || !dataFim) {
+                return res.status(400).json({ erro: 'dataInicio e dataFim são obrigatórios' });
             }
 
-            const dataInicio = new Date(data_inicio as string);
-            const dataFim = new Date(data_fim as string);
-
-            if (isNaN(dataInicio.getTime()) || isNaN(dataFim.getTime())) {
-                return res.status(400).json({ erro: 'Formato de data inválido. Use YYYY-MM-DD' });
-            }
-
-            if (dataInicio > dataFim) {
-                return res.status(400).json({ erro: 'Data de início deve ser anterior à data de fim' });
-            }
-
-            const estatisticas = await this.transferenciaService.obterEstatisticasPorPeriodo(dataInicio, dataFim);
+            const estatisticas = await this.transferenciaService.obterEstatisticasPorPeriodo(
+                new Date(dataInicio as string),
+                new Date(dataFim as string)
+            );
             res.json(estatisticas);
+        } catch (error: any) {
+            res.status(400).json({ erro: error.message });
+        }
+    }
+
+    /**
+     * Obter transferências recentes (para dashboard)
+     * GET /api/transferencias/recentes?limite=10
+     */
+    async obterRecentes(req: Request, res: Response) {
+        try {
+            const { limite = '10' } = req.query;
+            const transferencias = await this.transferenciaService.obterTransferenciasRecentes(Number(limite));
+            res.json(transferencias);
         } catch (error: any) {
             res.status(500).json({ erro: error.message });
         }

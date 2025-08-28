@@ -17,14 +17,28 @@ export class TransferenciaBemService {
         this.usuarioRepository = new UsuarioRepository();
     }
 
-    async solicitarTransferencia(dadosTransferencia: {
+    /**
+     * Executa transferência diretamente (apenas para admins)
+     * Novo fluxo simplificado: admin faz a transferência e ela é executada imediatamente
+     */
+    async executarTransferencia(dadosTransferencia: {
         cod_bem: number;
         cod_local_destino: number;
-        id_usuario_solicitante: number;
+        id_usuario_responsavel: number;
         motivo?: string;
-        observacoes_origem?: string;
+        observacoes?: string;
         estado_conservacao_origem?: string;
+        estado_conservacao_destino?: string;
     }): Promise<TransferenciaBem> {
+        // Validar se o usuário é admin
+        const usuario = await this.usuarioRepository.findById(dadosTransferencia.id_usuario_responsavel);
+        if (!usuario) {
+            throw new Error("Usuário não encontrado");
+        }
+        if (usuario.perfil !== 'admin') {
+            throw new Error("Apenas administradores podem executar transferências");
+        }
+
         // Validar se o bem existe e está ativo
         const bem = await this.bemRepository.findById(dadosTransferencia.cod_bem);
         if (!bem) {
@@ -48,202 +62,78 @@ export class TransferenciaBemService {
             throw new Error("O bem já está no local de destino informado");
         }
 
-        // Validar se o usuário existe
-        const usuarioSolicitante = await this.usuarioRepository.findById(dadosTransferencia.id_usuario_solicitante);
-        if (!usuarioSolicitante) {
-            throw new Error("Usuário solicitante não encontrado");
-        }
+        // Atualizar o local do bem primeiro
+        await this.bemRepository.update(dadosTransferencia.cod_bem, {
+            cod_local: dadosTransferencia.cod_local_destino,
+            estado_conservacao: dadosTransferencia.estado_conservacao_destino || bem.estado_conservacao
+        });
 
-        // Verificar se não há transferência pendente para este bem
-        const transferenciasPendentes = await this.transferenciaRepository.findByBem(dadosTransferencia.cod_bem);
-        const temPendente = transferenciasPendentes.some(t => t.status === 'pendente' || t.status === 'aprovada');
-        if (temPendente) {
-            throw new Error("Este bem já possui uma transferência pendente ou aprovada");
-        }
-
-        // Criar a transferência
+        // Criar o registro da transferência (já executada)
         const transferencia = await this.transferenciaRepository.create({
             cod_bem: dadosTransferencia.cod_bem,
             cod_local_origem: bem.cod_local,
             cod_local_destino: dadosTransferencia.cod_local_destino,
-            id_usuario_solicitante: dadosTransferencia.id_usuario_solicitante,
+            id_usuario_responsavel: dadosTransferencia.id_usuario_responsavel,
             motivo: dadosTransferencia.motivo,
-            observacoes_origem: dadosTransferencia.observacoes_origem,
+            observacoes: dadosTransferencia.observacoes,
             estado_conservacao_origem: dadosTransferencia.estado_conservacao_origem || bem.estado_conservacao,
-            status: 'pendente'
+            estado_conservacao_destino: dadosTransferencia.estado_conservacao_destino || bem.estado_conservacao,
+            status: 'executada',
+            data_transferencia: new Date()
         });
 
         return transferencia;
     }
 
-    async aprovarTransferencia(cod_transferencia: number, dadosAprovacao: {
-        id_usuario_aprovador: number;
-        observacoes_aprovacao?: string;
-        observacoes_destino?: string;
-        estado_conservacao_destino?: string;
-    }): Promise<TransferenciaBem> {
-        const transferencia = await this.transferenciaRepository.findById(cod_transferencia);
-        if (!transferencia) {
-            throw new Error("Transferência não encontrada");
-        }
-
-        if (transferencia.status !== 'pendente') {
-            throw new Error("Apenas transferências pendentes podem ser aprovadas");
-        }
-
-        // Validar se o usuário aprovador existe
-        const usuarioAprovador = await this.usuarioRepository.findById(dadosAprovacao.id_usuario_aprovador);
-        if (!usuarioAprovador) {
-            throw new Error("Usuário aprovador não encontrado");
-        }
-
-        // Atualizar a transferência
-        const transferenciaAtualizada = await this.transferenciaRepository.update(cod_transferencia, {
-            status: 'aprovada',
-            id_usuario_aprovador: dadosAprovacao.id_usuario_aprovador,
-            observacoes_aprovacao: dadosAprovacao.observacoes_aprovacao,
-            observacoes_destino: dadosAprovacao.observacoes_destino,
-            estado_conservacao_destino: dadosAprovacao.estado_conservacao_destino || transferencia.estado_conservacao_origem,
-            data_aprovacao: new Date()
-        });
-
-        return transferenciaAtualizada!;
-    }
-
-    async executarTransferencia(cod_transferencia: number): Promise<TransferenciaBem> {
-        const transferencia = await this.transferenciaRepository.findById(cod_transferencia);
-        if (!transferencia) {
-            throw new Error("Transferência não encontrada");
-        }
-
-        if (transferencia.status !== 'aprovada') {
-            throw new Error("Apenas transferências aprovadas podem ser executadas");
-        }
-
-        // Verificar se o bem ainda existe e está ativo
-        const bem = await this.bemRepository.findById(transferencia.cod_bem);
-        if (!bem || bem.status !== 'ativo') {
-            throw new Error("Bem não encontrado ou não está mais ativo");
-        }
-
-        // Verificar se o bem ainda está no local de origem
-        if (bem.cod_local !== transferencia.cod_local_origem) {
-            throw new Error("O bem não está mais no local de origem da transferência");
-        }
-
-        // Atualizar o local do bem
-        await this.bemRepository.update(transferencia.cod_bem, {
-            cod_local: transferencia.cod_local_destino,
-            estado_conservacao: transferencia.estado_conservacao_destino || bem.estado_conservacao
-        });
-
-        // Marcar a transferência como executada
-        const transferenciaAtualizada = await this.transferenciaRepository.update(cod_transferencia, {
-            status: 'executada',
-            data_execucao: new Date()
-        });
-
-        return transferenciaAtualizada!;
-    }
-
-    async rejeitarTransferencia(cod_transferencia: number, dadosRejeicao: {
-        id_usuario_aprovador: number;
-        observacoes_aprovacao: string;
-    }): Promise<TransferenciaBem> {
-        const transferencia = await this.transferenciaRepository.findById(cod_transferencia);
-        if (!transferencia) {
-            throw new Error("Transferência não encontrada");
-        }
-
-        if (transferencia.status !== 'pendente') {
-            throw new Error("Apenas transferências pendentes podem ser rejeitadas");
-        }
-
-        // Validar se o usuário aprovador existe
-        const usuarioAprovador = await this.usuarioRepository.findById(dadosRejeicao.id_usuario_aprovador);
-        if (!usuarioAprovador) {
-            throw new Error("Usuário aprovador não encontrado");
-        }
-
-        const transferenciaAtualizada = await this.transferenciaRepository.update(cod_transferencia, {
-            status: 'rejeitada',
-            id_usuario_aprovador: dadosRejeicao.id_usuario_aprovador,
-            observacoes_aprovacao: dadosRejeicao.observacoes_aprovacao,
-            data_aprovacao: new Date()
-        });
-
-        return transferenciaAtualizada!;
-    }
-
-    async cancelarTransferencia(cod_transferencia: number, id_usuario: number, motivo?: string): Promise<TransferenciaBem> {
-        const transferencia = await this.transferenciaRepository.findById(cod_transferencia);
-        if (!transferencia) {
-            throw new Error("Transferência não encontrada");
-        }
-
-        if (!['pendente', 'aprovada'].includes(transferencia.status)) {
-            throw new Error("Apenas transferências pendentes ou aprovadas podem ser canceladas");
-        }
-
-        // Verificar se o usuário tem permissão para cancelar (solicitante ou admin)
-        const usuario = await this.usuarioRepository.findById(id_usuario);
-        if (!usuario) {
-            throw new Error("Usuário não encontrado");
-        }
-
-        if (transferencia.id_usuario_solicitante !== id_usuario && usuario.perfil !== 'admin') {
-            throw new Error("Apenas o solicitante ou um administrador podem cancelar a transferência");
-        }
-
-        const transferenciaAtualizada = await this.transferenciaRepository.update(cod_transferencia, {
-            status: 'cancelada',
-            observacoes_aprovacao: motivo || 'Transferência cancelada',
-            data_cancelamento: new Date()
-        });
-
-        return transferenciaAtualizada!;
-    }
-
+    /**
+     * Listar todas as transferências (para visualização)
+     */
     async listarTransferencias(): Promise<TransferenciaBem[]> {
         return this.transferenciaRepository.findAll();
     }
 
+    /**
+     * Obter transferência por ID
+     */
     async obterTransferenciaPorId(cod_transferencia: number): Promise<TransferenciaBem | null> {
         return this.transferenciaRepository.findById(cod_transferencia);
     }
 
-    async listarTransferenciasPorStatus(status: string): Promise<TransferenciaBem[]> {
-        return this.transferenciaRepository.findByStatus(status);
-    }
-
+    /**
+     * Listar transferências por bem (histórico)
+     */
     async listarTransferenciasPorBem(cod_bem: number): Promise<TransferenciaBem[]> {
         return this.transferenciaRepository.findByBem(cod_bem);
     }
 
+    /**
+     * Listar transferências por local
+     */
     async listarTransferenciasPorLocal(cod_local: number, tipo: 'origem' | 'destino' | 'ambos' = 'ambos'): Promise<TransferenciaBem[]> {
         return this.transferenciaRepository.findByLocal(cod_local, tipo);
     }
 
+    /**
+     * Listar transferências por setor
+     */
     async listarTransferenciasPorSetor(cod_setor: number, tipo: 'origem' | 'destino' | 'ambos' = 'ambos'): Promise<TransferenciaBem[]> {
         return this.transferenciaRepository.findBySetor(cod_setor, tipo);
     }
 
-    async listarTransferenciasPorUsuario(id_usuario: number, tipo: 'solicitante' | 'aprovador' | 'ambos' = 'ambos'): Promise<TransferenciaBem[]> {
-        return this.transferenciaRepository.findByUsuario(id_usuario, tipo);
+    /**
+     * Listar transferências por usuário responsável
+     */
+    async listarTransferenciasPorUsuario(id_usuario: number): Promise<TransferenciaBem[]> {
+        return this.transferenciaRepository.findByUsuario(id_usuario);
     }
 
-    async listarTransferenciasPendentes(): Promise<TransferenciaBem[]> {
-        return this.transferenciaRepository.findPendentes();
-    }
-
+    /**
+     * Obter estatísticas de transferências
+     */
     async obterEstatisticas(): Promise<{
         totalTransferencias: number;
         porStatus: Array<{ status: string; count: number }>;
-        pendentes: number;
-        aprovadas: number;
         executadas: number;
-        canceladas: number;
-        rejeitadas: number;
     }> {
         const [todasTransferencias, porStatus] = await Promise.all([
             this.transferenciaRepository.findAll(),
@@ -253,37 +143,22 @@ export class TransferenciaBemService {
         const estatisticas = {
             totalTransferencias: todasTransferencias.length,
             porStatus,
-            pendentes: 0,
-            aprovadas: 0,
-            executadas: 0,
-            canceladas: 0,
-            rejeitadas: 0
+            executadas: 0
         };
 
-        // Calcular contadores específicos
+        // Como só temos transferências executadas no novo fluxo
         porStatus.forEach(stat => {
-            switch (stat.status) {
-                case 'pendente':
-                    estatisticas.pendentes = stat.count;
-                    break;
-                case 'aprovada':
-                    estatisticas.aprovadas = stat.count;
-                    break;
-                case 'executada':
-                    estatisticas.executadas = stat.count;
-                    break;
-                case 'cancelada':
-                    estatisticas.canceladas = stat.count;
-                    break;
-                case 'rejeitada':
-                    estatisticas.rejeitadas = stat.count;
-                    break;
+            if (stat.status === 'executada') {
+                estatisticas.executadas = stat.count;
             }
         });
 
         return estatisticas;
     }
 
+    /**
+     * Obter estatísticas por período
+     */
     async obterEstatisticasPorPeriodo(dataInicio: Date, dataFim: Date): Promise<{
         transferenciasNoPeriodo: number;
         transferencias: TransferenciaBem[];
@@ -297,5 +172,15 @@ export class TransferenciaBemService {
             transferenciasNoPeriodo: count,
             transferencias
         };
+    }
+
+    /**
+     * Obter transferências recentes (para dashboard)
+     */
+    async obterTransferenciasRecentes(limite: number = 10): Promise<TransferenciaBem[]> {
+        const transferencias = await this.transferenciaRepository.findAll();
+        return transferencias
+            .sort((a, b) => new Date(b.data_transferencia!).getTime() - new Date(a.data_transferencia!).getTime())
+            .slice(0, limite);
     }
 }

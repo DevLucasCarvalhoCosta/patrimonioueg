@@ -20,13 +20,12 @@ export class TransferenciaBemRepository {
                 'bem', 
                 'localOrigem', 
                 'localDestino', 
-                'usuarioSolicitante', 
-                'usuarioAprovador',
+                'usuario',
                 'bem.categoria',
                 'localOrigem.setor',
                 'localDestino.setor'
             ],
-            order: { data_solicitacao: 'DESC' }
+            order: { data_transferencia: 'DESC' }
         });
     }
 
@@ -37,8 +36,7 @@ export class TransferenciaBemRepository {
                 'bem', 
                 'localOrigem', 
                 'localDestino', 
-                'usuarioSolicitante', 
-                'usuarioAprovador',
+                'usuario',
                 'bem.categoria',
                 'localOrigem.setor',
                 'localDestino.setor'
@@ -53,13 +51,12 @@ export class TransferenciaBemRepository {
                 'bem', 
                 'localOrigem', 
                 'localDestino', 
-                'usuarioSolicitante', 
-                'usuarioAprovador',
+                'usuario',
                 'bem.categoria',
                 'localOrigem.setor',
                 'localDestino.setor'
             ],
-            order: { data_solicitacao: 'DESC' }
+            order: { data_transferencia: 'DESC' }
         });
     }
 
@@ -70,12 +67,11 @@ export class TransferenciaBemRepository {
                 'bem', 
                 'localOrigem', 
                 'localDestino', 
-                'usuarioSolicitante', 
-                'usuarioAprovador',
+                'usuario',
                 'localOrigem.setor',
                 'localDestino.setor'
             ],
-            order: { data_solicitacao: 'DESC' }
+            order: { data_transferencia: 'DESC' }
         });
     }
 
@@ -84,8 +80,7 @@ export class TransferenciaBemRepository {
             .leftJoinAndSelect('transferencia.bem', 'bem')
             .leftJoinAndSelect('transferencia.localOrigem', 'localOrigem')
             .leftJoinAndSelect('transferencia.localDestino', 'localDestino')
-            .leftJoinAndSelect('transferencia.usuarioSolicitante', 'usuarioSolicitante')
-            .leftJoinAndSelect('transferencia.usuarioAprovador', 'usuarioAprovador')
+            .leftJoinAndSelect('transferencia.usuario', 'usuario')
             .leftJoinAndSelect('bem.categoria', 'categoria')
             .leftJoinAndSelect('localOrigem.setor', 'setorOrigem')
             .leftJoinAndSelect('localDestino.setor', 'setorDestino');
@@ -99,7 +94,7 @@ export class TransferenciaBemRepository {
         }
 
         return queryBuilder
-            .orderBy('transferencia.data_solicitacao', 'DESC')
+            .orderBy('transferencia.data_transferencia', 'DESC')
             .getMany();
     }
 
@@ -108,8 +103,7 @@ export class TransferenciaBemRepository {
             .leftJoinAndSelect('transferencia.bem', 'bem')
             .leftJoinAndSelect('transferencia.localOrigem', 'localOrigem')
             .leftJoinAndSelect('transferencia.localDestino', 'localDestino')
-            .leftJoinAndSelect('transferencia.usuarioSolicitante', 'usuarioSolicitante')
-            .leftJoinAndSelect('transferencia.usuarioAprovador', 'usuarioAprovador')
+            .leftJoinAndSelect('transferencia.usuario', 'usuario')
             .leftJoinAndSelect('bem.categoria', 'categoria')
             .leftJoinAndSelect('localOrigem.setor', 'setorOrigem')
             .leftJoinAndSelect('localDestino.setor', 'setorDestino');
@@ -123,36 +117,25 @@ export class TransferenciaBemRepository {
         }
 
         return queryBuilder
-            .orderBy('transferencia.data_solicitacao', 'DESC')
+            .orderBy('transferencia.data_transferencia', 'DESC')
             .getMany();
     }
 
-    async findByUsuario(id_usuario: number, tipo: 'solicitante' | 'aprovador' | 'ambos' = 'ambos'): Promise<TransferenciaBem[]> {
+    async findByUsuario(id_usuario: number): Promise<TransferenciaBem[]> {
         const queryBuilder = this.repository.createQueryBuilder('transferencia')
             .leftJoinAndSelect('transferencia.bem', 'bem')
             .leftJoinAndSelect('transferencia.localOrigem', 'localOrigem')
             .leftJoinAndSelect('transferencia.localDestino', 'localDestino')
-            .leftJoinAndSelect('transferencia.usuarioSolicitante', 'usuarioSolicitante')
-            .leftJoinAndSelect('transferencia.usuarioAprovador', 'usuarioAprovador')
+            .leftJoinAndSelect('transferencia.usuario', 'usuario')
             .leftJoinAndSelect('bem.categoria', 'categoria')
             .leftJoinAndSelect('localOrigem.setor', 'setorOrigem')
             .leftJoinAndSelect('localDestino.setor', 'setorDestino');
 
-        if (tipo === 'solicitante') {
-            queryBuilder.where('transferencia.id_usuario_solicitante = :id_usuario', { id_usuario });
-        } else if (tipo === 'aprovador') {
-            queryBuilder.where('transferencia.id_usuario_aprovador = :id_usuario', { id_usuario });
-        } else {
-            queryBuilder.where('transferencia.id_usuario_solicitante = :id_usuario OR transferencia.id_usuario_aprovador = :id_usuario', { id_usuario });
-        }
+        queryBuilder.where('transferencia.id_usuario = :id_usuario', { id_usuario });
 
         return queryBuilder
-            .orderBy('transferencia.data_solicitacao', 'DESC')
+            .orderBy('transferencia.data_transferencia', 'DESC')
             .getMany();
-    }
-
-    async findPendentes(): Promise<TransferenciaBem[]> {
-        return this.findByStatus('pendente');
     }
 
     async update(cod_transferencia: number, transferenciaData: Partial<TransferenciaBem>): Promise<TransferenciaBem | null> {
@@ -183,31 +166,25 @@ export class TransferenciaBemRepository {
     async countByPeriodo(dataInicio: Date, dataFim: Date): Promise<number> {
         const result = await this.repository
             .createQueryBuilder('transferencia')
-            .where('transferencia.data_solicitacao >= :dataInicio', { dataInicio })
-            .andWhere('transferencia.data_solicitacao <= :dataFim', { dataFim })
+            .where('transferencia.data_transferencia >= :dataInicio', { dataInicio })
+            .andWhere('transferencia.data_transferencia <= :dataFim', { dataFim })
             .getCount();
 
         return result;
     }
 
     async findByPeriodo(dataInicio: Date, dataFim: Date): Promise<TransferenciaBem[]> {
-        return this.repository.find({
-            where: {
-                data_solicitacao: this.repository.createQueryBuilder()
-                    .where('data_solicitacao >= :dataInicio AND data_solicitacao <= :dataFim', { dataInicio, dataFim })
-                    .getQuery() as any
-            },
-            relations: [
-                'bem', 
-                'localOrigem', 
-                'localDestino', 
-                'usuarioSolicitante', 
-                'usuarioAprovador',
-                'bem.categoria',
-                'localOrigem.setor',
-                'localDestino.setor'
-            ],
-            order: { data_solicitacao: 'DESC' }
-        });
+        return this.repository.createQueryBuilder('transferencia')
+            .leftJoinAndSelect('transferencia.bem', 'bem')
+            .leftJoinAndSelect('transferencia.localOrigem', 'localOrigem')
+            .leftJoinAndSelect('transferencia.localDestino', 'localDestino')
+            .leftJoinAndSelect('transferencia.usuario', 'usuario')
+            .leftJoinAndSelect('bem.categoria', 'categoria')
+            .leftJoinAndSelect('localOrigem.setor', 'setorOrigem')
+            .leftJoinAndSelect('localDestino.setor', 'setorDestino')
+            .where('transferencia.data_transferencia >= :dataInicio', { dataInicio })
+            .andWhere('transferencia.data_transferencia <= :dataFim', { dataFim })
+            .orderBy('transferencia.data_transferencia', 'DESC')
+            .getMany();
     }
 }

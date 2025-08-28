@@ -32,36 +32,23 @@ export class TransferenciaBem {
     @Column()
     cod_local_destino!: number;
 
-    // Usuário que solicitou a transferência
+    // Usuário admin que executou a transferência
     @ManyToOne(() => Usuario, usuario => usuario, { nullable: false })
-    @JoinColumn({ name: 'id_usuario_solicitante' })
-    usuarioSolicitante!: Usuario;
+    @JoinColumn({ name: 'id_usuario_responsavel' })
+    usuarioResponsavel!: Usuario;
 
     @Column()
-    id_usuario_solicitante!: number;
+    id_usuario_responsavel!: number;
 
-    // Usuário que aprovou/executou a transferência (se diferente do solicitante)
-    @ManyToOne(() => Usuario, usuario => usuario, { nullable: true })
-    @JoinColumn({ name: 'id_usuario_aprovador' })
-    usuarioAprovador?: Usuario;
-
-    @Column({ nullable: true })
-    id_usuario_aprovador?: number;
-
-    @Column({ length: 20, default: 'pendente' })
-    status!: 'pendente' | 'aprovada' | 'executada' | 'cancelada' | 'rejeitada';
+    // Status sempre será 'executada' pois é feita diretamente pelo admin
+    @Column({ length: 20, default: 'executada' })
+    status!: 'executada';
 
     @Column({ length: 500, nullable: true })
     motivo?: string;
 
     @Column({ length: 500, nullable: true })
-    observacoes_origem?: string;
-
-    @Column({ length: 500, nullable: true })
-    observacoes_destino?: string;
-
-    @Column({ length: 500, nullable: true })
-    observacoes_aprovacao?: string;
+    observacoes?: string;
 
     // Dados do bem no momento da transferência para auditoria
     @Column({ length: 50, nullable: true })
@@ -71,16 +58,7 @@ export class TransferenciaBem {
     estado_conservacao_destino?: string;
 
     @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
-    data_solicitacao!: Date;
-
-    @Column({ type: 'timestamp', nullable: true })
-    data_aprovacao?: Date;
-
-    @Column({ type: 'timestamp', nullable: true })
-    data_execucao?: Date;
-
-    @Column({ type: 'timestamp', nullable: true })
-    data_cancelamento?: Date;
+    data_transferencia!: Date;
 
     @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
     data_criacao!: Date;

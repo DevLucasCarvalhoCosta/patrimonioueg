@@ -230,33 +230,25 @@ async function popularDadosIniciais() {
             
             if (bens.length >= 2 && locais.length >= 2 && adminUser) {
                 // Criar transferência executada (histórico)
-                const transferencia1 = await transferenciaService.solicitarTransferencia({
+                await transferenciaService.executarTransferencia({
                     cod_bem: bens[0].cod_bem,
                     cod_local_destino: locais[1].cod_local,
-                    id_usuario_solicitante: adminUser.id_usuario,
+                    id_usuario_responsavel: adminUser.id_usuario,
                     motivo: "Relocação para melhor utilização do equipamento",
-                    observacoes_origem: "Bem em bom estado de conservação"
+                    observacoes: "Bem transferido em bom estado de conservação"
                 });
-
-                await transferenciaService.aprovarTransferencia(transferencia1.cod_transferencia, {
-                    id_usuario_aprovador: adminUser.id_usuario,
-                    observacoes_aprovacao: "Transferência aprovada para otimização dos recursos",
-                    estado_conservacao_destino: "bom"
-                });
-
-                await transferenciaService.executarTransferencia(transferencia1.cod_transferencia);
                 console.log("✅ Transferência executada criada como exemplo");
 
-                // Criar transferência pendente
+                // Criar outra transferência de exemplo
                 if (bens.length >= 3) {
-                    await transferenciaService.solicitarTransferencia({
+                    await transferenciaService.executarTransferencia({
                         cod_bem: bens[2].cod_bem,
                         cod_local_destino: locais[0].cod_local,
-                        id_usuario_solicitante: adminUser.id_usuario,
+                        id_usuario_responsavel: adminUser.id_usuario,
                         motivo: "Necessidade do setor de destino",
-                        observacoes_origem: "Equipamento subutilizado no local atual"
+                        observacoes: "Equipamento transferido devido à demanda"
                     });
-                    console.log("✅ Transferência pendente criada como exemplo");
+                    console.log("✅ Segunda transferência criada como exemplo");
                 }
             }
         } catch (error) {

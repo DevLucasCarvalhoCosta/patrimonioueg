@@ -26,7 +26,7 @@ router.get('/locais/:cod_local', (req, res) => localController.obterLocal(req, r
 router.get('/bens/:cod_bem/historico-transferencias', (req, res) => {
     // Filtra apenas transferências executadas para exibição pública
     req.query.status = 'executada';
-    transferenciaController.listarTransferenciasPorBem(req, res);
+    transferenciaController.listarPorBem(req, res);
 });
 
 export default router;
