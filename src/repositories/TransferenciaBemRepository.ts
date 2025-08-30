@@ -20,7 +20,7 @@ export class TransferenciaBemRepository {
                 'bem', 
                 'localOrigem', 
                 'localDestino', 
-                'usuario',
+                'usuarioResponsavel',
                 'bem.categoria',
                 'localOrigem.setor',
                 'localDestino.setor'
@@ -36,7 +36,7 @@ export class TransferenciaBemRepository {
                 'bem', 
                 'localOrigem', 
                 'localDestino', 
-                'usuario',
+                'usuarioResponsavel',
                 'bem.categoria',
                 'localOrigem.setor',
                 'localDestino.setor'
@@ -51,7 +51,7 @@ export class TransferenciaBemRepository {
                 'bem', 
                 'localOrigem', 
                 'localDestino', 
-                'usuario',
+                'usuarioResponsavel',
                 'bem.categoria',
                 'localOrigem.setor',
                 'localDestino.setor'
@@ -67,7 +67,7 @@ export class TransferenciaBemRepository {
                 'bem', 
                 'localOrigem', 
                 'localDestino', 
-                'usuario',
+                'usuarioResponsavel',
                 'localOrigem.setor',
                 'localDestino.setor'
             ],
@@ -80,7 +80,7 @@ export class TransferenciaBemRepository {
             .leftJoinAndSelect('transferencia.bem', 'bem')
             .leftJoinAndSelect('transferencia.localOrigem', 'localOrigem')
             .leftJoinAndSelect('transferencia.localDestino', 'localDestino')
-            .leftJoinAndSelect('transferencia.usuario', 'usuario')
+            .leftJoinAndSelect('transferencia.usuarioResponsavel', 'usuarioResponsavel')
             .leftJoinAndSelect('bem.categoria', 'categoria')
             .leftJoinAndSelect('localOrigem.setor', 'setorOrigem')
             .leftJoinAndSelect('localDestino.setor', 'setorDestino');
@@ -103,7 +103,7 @@ export class TransferenciaBemRepository {
             .leftJoinAndSelect('transferencia.bem', 'bem')
             .leftJoinAndSelect('transferencia.localOrigem', 'localOrigem')
             .leftJoinAndSelect('transferencia.localDestino', 'localDestino')
-            .leftJoinAndSelect('transferencia.usuario', 'usuario')
+            .leftJoinAndSelect('transferencia.usuarioResponsavel', 'usuarioResponsavel')
             .leftJoinAndSelect('bem.categoria', 'categoria')
             .leftJoinAndSelect('localOrigem.setor', 'setorOrigem')
             .leftJoinAndSelect('localDestino.setor', 'setorDestino');
@@ -126,12 +126,12 @@ export class TransferenciaBemRepository {
             .leftJoinAndSelect('transferencia.bem', 'bem')
             .leftJoinAndSelect('transferencia.localOrigem', 'localOrigem')
             .leftJoinAndSelect('transferencia.localDestino', 'localDestino')
-            .leftJoinAndSelect('transferencia.usuario', 'usuario')
+            .leftJoinAndSelect('transferencia.usuarioResponsavel', 'usuarioResponsavel')
             .leftJoinAndSelect('bem.categoria', 'categoria')
             .leftJoinAndSelect('localOrigem.setor', 'setorOrigem')
             .leftJoinAndSelect('localDestino.setor', 'setorDestino');
 
-        queryBuilder.where('transferencia.id_usuario = :id_usuario', { id_usuario });
+        queryBuilder.where('transferencia.id_usuario_responsavel = :id_usuario', { id_usuario });
 
         return queryBuilder
             .orderBy('transferencia.data_transferencia', 'DESC')
@@ -178,7 +178,7 @@ export class TransferenciaBemRepository {
             .leftJoinAndSelect('transferencia.bem', 'bem')
             .leftJoinAndSelect('transferencia.localOrigem', 'localOrigem')
             .leftJoinAndSelect('transferencia.localDestino', 'localDestino')
-            .leftJoinAndSelect('transferencia.usuario', 'usuario')
+            .leftJoinAndSelect('transferencia.usuarioResponsavel', 'usuarioResponsavel')
             .leftJoinAndSelect('bem.categoria', 'categoria')
             .leftJoinAndSelect('localOrigem.setor', 'setorOrigem')
             .leftJoinAndSelect('localDestino.setor', 'setorDestino')
