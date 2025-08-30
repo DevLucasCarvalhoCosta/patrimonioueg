@@ -19,10 +19,14 @@ export class TransferenciaBemController {
                 estado_conservacao_destino 
             } = req.body;
             
-            const id_usuario_responsavel = (req as any).usuario.id_usuario;
+            const id_usuario_responsavel = req.user?.id;
+
+            if (!id_usuario_responsavel) {
+                return res.status(401).json({ erro: 'Usuário não autenticado' });
+            }
 
             // Verificar se é admin
-            if ((req as any).usuario.perfil !== 'admin') {
+            if (req.user?.perfil !== 'admin') {
                 return res.status(403).json({ 
                     erro: 'Apenas administradores podem executar transferências' 
                 });
