@@ -3,6 +3,7 @@ declare global {
         interface Request {
             user?: {
                 id: number;
+                id_usuario: number;
                 perfil: 'admin' | 'local';
             };
             files?: any;

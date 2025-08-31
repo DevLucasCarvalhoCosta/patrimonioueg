@@ -1,9 +1,10 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, TableInheritance } from "typeorm";
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, TableInheritance, Index } from "typeorm";
 import { Local } from "./Local";
 import { Categoria } from "./Categoria";
 
 @Entity('bem')
 @TableInheritance({ column: { type: "varchar", name: "tipo_bem" } })
+@Index(['numero_patrimonio'], { unique: true })
 export class Bem {
     @PrimaryGeneratedColumn()
     cod_bem!: number;

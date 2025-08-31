@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from "typeorm";
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, OneToMany } from "typeorm";
 import { Setor } from "./Setor";
 
 @Entity('usuario')
@@ -40,4 +40,8 @@ export class Usuario {
 
     @Column()
     cod_setor!: number;
+
+    // Relacionamento com ImportacaoBem
+    @OneToMany("ImportacaoBem", "usuario")
+    importacoes!: any[];
 }
