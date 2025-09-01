@@ -15,7 +15,10 @@ export class ImportacaoBemController {
                 return res.status(400).json({ erro: 'Arquivo PDF não fornecido' });
             }
 
-            const id_usuario = (req.user as any).id_usuario;
+            const id_usuario = (req.user as any)?.id_usuario ?? (req.user as any)?.id;
+            if (!id_usuario) {
+                return res.status(401).json({ erro: 'Usuário não identificado no token' });
+            }
             const pdfBuffer = fs.readFileSync(file.path);
 
             const importacao = await this.importacaoService.criarImportacao(
@@ -50,7 +53,10 @@ export class ImportacaoBemController {
      */
     async listarImportacoes(req: Request, res: Response) {
         try {
-            const id_usuario = (req.user as any).id_usuario;
+            const id_usuario = (req.user as any)?.id_usuario ?? (req.user as any)?.id;
+            if (!id_usuario) {
+                return res.status(401).json({ erro: 'Usuário não identificado no token' });
+            }
             const importacoes = await this.importacaoService.listarImportacoesPorUsuario(id_usuario);
             res.json(importacoes);
         } catch (error: any) {

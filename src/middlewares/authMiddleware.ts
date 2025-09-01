@@ -7,6 +7,11 @@ export const autenticar = (req: Request, res: Response, next: NextFunction) => {
 
     try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET || 'segredo') as any;
+        // Normaliza o payload para sempre expor id_usuario e id
+        if (decoded && typeof decoded === 'object') {
+            if (decoded.id && !decoded.id_usuario) decoded.id_usuario = decoded.id;
+            if (decoded.id_usuario && !decoded.id) decoded.id = decoded.id_usuario;
+        }
         req.user = decoded;
         next();
     } catch {
