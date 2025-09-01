@@ -61,7 +61,8 @@ export const uploadImportacao = multer({
   storage: importacaoStorage,
   limits: {
     files: 1,
-    fileSize: 10 * 1024 * 1024 // 10MB para PDF
+    // Increase to 50MB to support larger importação PDFs
+    fileSize: 50 * 1024 * 1024
   },
   fileFilter: (_req: Request, file: Express.Multer.File, cb: FileFilterCallback) => {
     if (file.mimetype === 'application/pdf') {
