@@ -21,6 +21,14 @@ router.post('/test-pdf-parse', upload.single('arquivo'), async (req, res) => {
         console.log('📄 Testando parsing do arquivo:', req.file.originalname);
         
         const parseResult = await pdfParser.parsePDF(req.file.buffer);
+        // Pequena amostra do texto bruto para depuração
+        // Observação: não armazenado, apenas retornado neste endpoint de teste
+        const rawPreview = (() => {
+            try {
+                const txt = (parseResult as any).rawText as string | undefined; // pode não existir
+                return txt ? txt.split('\n').slice(0, 50).map(s => s.trim()).filter(Boolean) : undefined;
+            } catch { return undefined; }
+        })();
         
         res.json({
             success: true,
@@ -34,7 +42,8 @@ router.post('/test-pdf-parse', upload.single('arquivo'), async (req, res) => {
                     comPatrimonio: parseResult.items.filter(i => i.numero_patrimonio).length,
                     comValor: parseResult.items.filter(i => i.valor_atual).length,
                     comDescricao: parseResult.items.filter(i => i.descricao).length
-                }
+                },
+                rawPreview
             }
         });
 

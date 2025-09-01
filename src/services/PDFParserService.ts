@@ -6,6 +6,8 @@ export interface PDFParseResult {
     items: Omit<ImportacaoBemItem, 'id' | 'importacao_id' | 'importacao' | 'created_at' | 'updated_at'>[];
     totalLinhas: number;
     erros: string[];
+    // opcional: texto bruto para depuração (não persistido)
+    rawText?: string;
 }
 
 export class PDFParserService {
@@ -17,8 +19,9 @@ export class PDFParserService {
         try {
             const data = await pdfParse(pdfBuffer);
             const text = data.text;
-            
-            return this.extractDataFromText(text);
+            const parsed = this.extractDataFromText(text);
+            // Incluir rawText apenas para chamadas de teste
+            return { ...parsed, rawText: text };
         } catch (error: any) {
             throw new Error(`Erro ao processar PDF: ${error.message}`);
         }
@@ -28,47 +31,115 @@ export class PDFParserService {
      * Extrai dados estruturados do texto do PDF
      */
     private extractDataFromText(text: string): PDFParseResult {
-        const lines = text.split('\n').map(line => line.trim()).filter(line => line.length > 0);
+        const rawLines = text.split('\n').map(line => line.trim());
+        const lines = rawLines.filter(line => line.length > 0);
         const items: Omit<ImportacaoBemItem, 'id' | 'importacao_id' | 'importacao' | 'created_at' | 'updated_at'>[] = [];
         const erros: string[] = [];
-        
+
         let localNome = '';
         let currentIndex = 0;
         let inTableSection = false;
         let currentSection = '';
-        
+        let multiLineHeaderMode = false; // quando o cabeçalho vem quebrado em várias linhas
+
         for (let i = 0; i < lines.length; i++) {
             const line = lines[i];
-            
-            // Identificar cabeçalhos de seção
-            if (this.isLocationLine(line)) {
-                localNome = this.extractLocationName(line);
-                inTableSection = false;
-                currentSection = localNome;
-                continue;
-            }
-            
-            // Identificar início de tabela de dados
-            if (this.isTableHeaderLine(line)) {
-                inTableSection = true;
-                continue;
-            }
-            
-            // Processar linhas de dados dentro da seção de tabela
-            if (inTableSection && this.isDataLine(line)) {
-                try {
-                    const item = this.parseTableDataLine(line, currentIndex++, currentSection);
-                    if (item) {
-                        items.push(item);
+
+            // 1) Localização em uma ou duas linhas (ex: "LOCALIZAÇÃO:" + próxima linha)
+            if (!localNome) {
+                if (this.isLocationLine(line)) {
+                    const extracted = this.extractLocationName(line);
+                    if (extracted) {
+                        localNome = extracted;
+                        currentSection = localNome;
+                        inTableSection = false;
+                        continue;
                     }
-                } catch (error: any) {
-                    erros.push(`Linha ${i + 1}: ${error.message}`);
+                }
+                if (/^LOCALIZAÇÃO[:]?$/i.test(line)) {
+                    const next = lines[i + 1]?.trim();
+                    if (next) {
+                        localNome = next;
+                        currentSection = localNome;
+                        inTableSection = false;
+                        i++; // consumir a próxima linha
+                        continue;
+                    }
                 }
             }
-            
-            // Detectar fim da seção de tabela
-            if (inTableSection && this.isEndOfTableSection(line)) {
-                inTableSection = false;
+
+            // 2) Detectar início de cabeçalho da tabela
+            if (this.isTableHeaderLine(line)) {
+                inTableSection = true;
+                multiLineHeaderMode = false;
+                continue;
+            }
+
+            // 3) Detectar cabeçalho distribuído em várias linhas (ex: DESCRIÇÃO / VALOR / ATUAL ...)
+            if (!inTableSection && this.looksLikeMultiLineHeader(lines, i)) {
+                inTableSection = true;
+                multiLineHeaderMode = true;
+                // pular as linhas de cabeçalho detectadas
+                const skip = this.countMultiLineHeaderSpan(lines, i);
+                i += (skip - 1);
+                continue;
+            }
+
+            // 4) Processar dados
+            if (inTableSection) {
+                if (!multiLineHeaderMode) {
+                    // Modo antigo: cada item em uma linha
+                    if (this.isDataLine(line)) {
+                        try {
+                            const item = this.parseTableDataLine(line, currentIndex++, currentSection);
+                            if (item) items.push(item);
+                        } catch (error: any) {
+                            erros.push(`Linha ${i + 1}: ${error.message}`);
+                        }
+                    }
+                    if (this.isEndOfTableSection(line)) {
+                        inTableSection = false;
+                    }
+                } else {
+                    // Novo modo: itens em blocos de múltiplas linhas
+                    // Ignorar sub-cabeçalhos residuais como "TOMBAMENTO" / "N. SÉRIE"
+                    if (this.isResidualHeaderWord(line)) {
+                        continue;
+                    }
+
+                    // Detectar início de uma descrição
+                    if (this.looksLikeDescriptionStart(line)) {
+                        const block: string[] = [line];
+
+                        // Coletar linhas até detectar começo de um próximo item ou fim da seção
+                        let j = i + 1;
+                        for (; j < lines.length; j++) {
+                            const l = lines[j];
+                            if (this.isEndOfTableSection(l)) break;
+                            // Se a próxima linha parece um novo início de descrição e já temos sinais de item atual, parar
+                            if (this.looksLikeDescriptionStart(l) && this.blockHasCoreSignals(block)) {
+                                break;
+                            }
+                            // Evitar incluir linhas que são claramente cabeçalho quebrado
+                            if (this.isResidualHeaderWord(l)) {
+                                continue;
+                            }
+                            block.push(l);
+                        }
+
+                        try {
+                            const item = this.parseItemBlock(block, currentIndex++, currentSection);
+                            if (item) items.push(item);
+                        } catch (error: any) {
+                            erros.push(`Bloco iniciando na linha ${i + 1}: ${error.message}`);
+                        }
+
+                        i = j - 1; // avançar até o ponto onde paramos
+                        continue;
+                    }
+
+                    // Se uma linha aleatória aparecer que não seja descrição nem rodapé, pode fazer parte do bloco anterior (ignorar)
+                }
             }
         }
 
@@ -135,6 +206,24 @@ export class PDFParserService {
         return matchCount >= 3; // Se tem pelo menos 3 palavras-chave, provavelmente é cabeçalho
     }
 
+    // Cabeçalho composto por várias linhas curtas consecutivas (ex: VALOR / ATUAL / ESPÉCIE ...)
+    private looksLikeMultiLineHeader(lines: string[], start: number): boolean {
+        const windowSize = 12; // olhar para frente algumas linhas
+        let count = 0;
+        for (let i = start; i < Math.min(lines.length, start + windowSize); i++) {
+            if (this.isResidualHeaderWord(lines[i])) count++;
+        }
+        return count >= 6; // achou várias palavras de cabeçalho
+    }
+
+    private countMultiLineHeaderSpan(lines: string[], start: number): number {
+        let span = 0;
+        for (let i = start; i < lines.length; i++) {
+            if (this.isResidualHeaderWord(lines[i])) span++; else break;
+        }
+        return Math.max(span, 0);
+    }
+
     /**
      * Identifica se é uma linha de dados (não cabeçalho, não vazia, tem padrões de dados)
      */
@@ -166,6 +255,150 @@ export class PDFParserService {
         ];
         
         return endPatterns.some(pattern => pattern.test(line));
+    }
+
+    private isResidualHeaderWord(line: string): boolean {
+        const words = [
+            'DESCRIÇÃO','VALOR','ATUAL','ESPÉCIE','TOMBAMENTO','ANTERIOR','CLASSE','AQUISIÇÃO','MARCA','ESTADO','CONSERVAÇÃO','N. SÉRIE','Nº SÉRIE'
+        ];
+        const up = line.toUpperCase();
+        return words.includes(up);
+    }
+
+    private looksLikeDescriptionStart(line: string): boolean {
+        const up = line.toUpperCase();
+        // Não começa com padrões de valor/numéricos/headers
+        if (this.isResidualHeaderWord(line)) return false;
+        if (/^R\$\s*[\d.,]+$/.test(line)) return false;
+        if (/^\d{6,}$/.test(line)) return false;
+        if (this.isEndOfTableSection(line)) return false;
+        // Descrição costuma ser linha com letras, possivelmente vírgulas e espaços
+        return /[A-ZÁÀÂÃÉÊÍÓÔÕÚÇ]/i.test(up);
+    }
+
+    private blockHasCoreSignals(block: string[]): boolean {
+        // Um bloco já parece conter dados quando encontramos ao menos um valor monetário
+        // ou um número de patrimônio longo
+        return block.some(l => /^R\$\s*[\d.,]+$/.test(l)) || block.some(l => /\b\d{6,}\b/.test(l));
+    }
+
+    private parseItemBlock(
+        block: string[],
+        rowIndex: number,
+        localNome: string
+    ): Omit<ImportacaoBemItem, 'id' | 'importacao_id' | 'importacao' | 'created_at' | 'updated_at'> | null {
+        const data = {
+            row_index: rowIndex,
+            local_nome: localNome,
+            descricao: '',
+            especie: '',
+            classe: '',
+            numero_patrimonio: '',
+            numero_serie: '',
+            marca: '',
+            estado_conservacao: '',
+            valor_atual_raw: '',
+            valor_aquisicao_raw: '',
+            valor_atual: undefined as number | undefined,
+            valor_aquisicao: undefined as number | undefined,
+            cod_categoria: undefined as number | undefined,
+            cod_local: undefined as number | undefined,
+            status: 'PENDING' as ImportacaoBemItemStatus,
+            mensagem_erro: undefined as string | undefined
+        };
+
+        const textoAcumulado: string[] = [];
+        const especieOuClasse: string[] = [];
+
+        // A primeira linha que não é número nem valor nem header é a descrição
+        for (let i = 0; i < block.length; i++) {
+            const line = block[i].trim();
+            if (!line) continue;
+
+            if (!data.descricao && this.looksLikeDescriptionStart(line)) {
+                // juntar até encontrar um sinal forte de que outros campos começaram
+                const descParts: string[] = [line];
+                let j = i + 1;
+                for (; j < block.length; j++) {
+                    const l = block[j].trim();
+                    if (!l || this.isResidualHeaderWord(l) || /^R\$\s*[\d.,]+$/.test(l) || /\b\d{6,}\b/.test(l)) break;
+                    // Evitar absorver linhas que parecem claramente classe (muito longas com vírgulas)
+                    if (/[,]/.test(l) && l.length > 25) break;
+                    descParts.push(l);
+                }
+                data.descricao = this.cleanDescription(descParts.join(' '));
+                i = j - 1;
+                continue;
+            }
+
+            // Valor monetário
+            if (/^R\$\s*[\d.,]+$/.test(line)) {
+                if (!data.valor_atual) {
+                    data.valor_atual_raw = line;
+                    data.valor_atual = this.parseMonetaryValue(line);
+                } else if (!data.valor_aquisicao) {
+                    data.valor_aquisicao_raw = line;
+                    data.valor_aquisicao = this.parseMonetaryValue(line);
+                }
+                continue;
+            }
+
+            // Números longos => patrimônio e série
+            if (/^\d{6,}$/.test(line)) {
+                if (!data.numero_patrimonio) data.numero_patrimonio = line;
+                else if (!data.numero_serie) data.numero_serie = line;
+                continue;
+            }
+
+            // Marca
+            if (line.toUpperCase().includes('MARCA')) {
+                data.marca = line.toUpperCase().includes('NÃO INFORMADA') ? 'NÃO INFORMADA' : line.replace(/MARCA[:\s]*/i, '').trim();
+                continue;
+            }
+
+            // Estado
+            const estadoMatch = line.match(/\b(BOM|REGULAR|RUIM|NOVO|ÓTIMO|PÉSSIMO)\b/i);
+            if (estadoMatch) {
+                data.estado_conservacao = estadoMatch[1].toUpperCase();
+                continue;
+            }
+
+            // Classe (frases longas com vírgulas costumam ser classe)
+            if (!data.classe && /[,]/.test(line) && line.length > 20) {
+                data.classe = line.replace(/\s+/g, ' ').trim();
+                continue;
+            }
+
+            // Espécie: palavras ou frases curtas (ex: RÉGUA, CÂMARA FRIA, AR CONDICIONADO)
+            if (!data.especie && /[A-ZÁÀÂÃÉÊÍÓÔÕÚÇ]/i.test(line) && line.length <= 30) {
+                especieOuClasse.push(line);
+                continue;
+            }
+
+            textoAcumulado.push(line);
+        }
+
+        if (!data.especie && especieOuClasse.length) {
+            data.especie = especieOuClasse.join(' ').replace(/\s+/g, ' ').trim();
+        }
+
+        // Se não veio valor de aquisição, usar o atual
+        if (!data.valor_aquisicao && data.valor_atual) {
+            data.valor_aquisicao = data.valor_atual;
+            data.valor_aquisicao_raw = data.valor_atual_raw;
+        }
+
+        // Inferir classe a partir da descrição se ainda faltou
+        if (!data.classe && data.descricao) {
+            data.classe = this.inferClassFromDescription(data.descricao);
+        }
+
+        // Validação mínima
+        if (!data.numero_patrimonio && !data.descricao) {
+            return null;
+        }
+
+        return data;
     }
 
     /**
