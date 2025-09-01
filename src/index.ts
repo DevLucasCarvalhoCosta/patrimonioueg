@@ -9,13 +9,13 @@ import { AppDataSource } from "./config/database";
 import authRoutes from "./routes/authRoutes";
 import protectedRoutes from "./routes/protectedRoutes";
 import publicRoutes from "./routes/publicRoutes";
-import importacaoRoutes from "./routes/importacaoRoutes";
+import importacaoLoteRoutes from "./routes/importacaoLoteRoutes";
 import testRoutes from "./routes/testRoutes";
 
 // Inicializar o servidor Express
 const app = express();
 app.use(cors());
-// Increase body parser limits to support larger payloads (e.g., importação PDFs metadata)
+// Increase body parser limits to support larger payloads for batch import
 app.use(express.json({ limit: '25mb' }));
 app.use(express.urlencoded({ extended: true, limit: '25mb' }));
 // Servir arquivos estáticos de uploads usando diretório configurável via .env
@@ -30,7 +30,7 @@ app.get("/", (_req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/public", publicRoutes);
 app.use("/api", protectedRoutes);
-app.use("/api", importacaoRoutes);
+app.use("/api", importacaoLoteRoutes);
 app.use("/api/test", testRoutes);
 // Também expor rotas públicas sob /api para compatibilidade (ex.: /api/categorias)
 app.use("/api", publicRoutes);

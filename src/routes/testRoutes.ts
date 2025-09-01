@@ -1,54 +1,18 @@
 import express from 'express';
-import { PDFParserService } from '../services/PDFParserService';
-import multer from 'multer';
 
 const router = express.Router();
-const upload = multer({ storage: multer.memoryStorage() });
-const pdfParser = new PDFParserService();
 
 /**
- * Endpoint simples para testar parsing de PDF
+ * Endpoint para testar conectividade da API
  */
-router.post('/test-pdf-parse', upload.single('arquivo'), async (req, res) => {
+router.get('/ping', async (req, res) => {
     try {
-        if (!req.file) {
-            return res.status(400).json({ 
-                success: false, 
-                message: 'Nenhum arquivo enviado' 
-            });
-        }
-
-        console.log('📄 Testando parsing do arquivo:', req.file.originalname);
-        
-        const parseResult = await pdfParser.parsePDF(req.file.buffer);
-        // Pequena amostra do texto bruto para depuração
-        // Observação: não armazenado, apenas retornado neste endpoint de teste
-        const rawPreview = (() => {
-            try {
-                const txt = (parseResult as any).rawText as string | undefined; // pode não existir
-                return txt ? txt.split('\n').slice(0, 50).map(s => s.trim()).filter(Boolean) : undefined;
-            } catch { return undefined; }
-        })();
-        
         res.json({
             success: true,
-            data: {
-                localNome: parseResult.localNome,
-                totalLinhas: parseResult.totalLinhas,
-                erros: parseResult.erros,
-                exemplos: parseResult.items.slice(0, 3), // Mostrar apenas 3 exemplos
-                resumo: {
-                    totalItens: parseResult.items.length,
-                    comPatrimonio: parseResult.items.filter(i => i.numero_patrimonio).length,
-                    comValor: parseResult.items.filter(i => i.valor_atual).length,
-                    comDescricao: parseResult.items.filter(i => i.descricao).length
-                },
-                rawPreview
-            }
+            message: 'API funcionando corretamente',
+            timestamp: new Date().toISOString()
         });
-
     } catch (error: any) {
-        console.error('❌ Erro no teste de parsing:', error);
         res.status(500).json({
             success: false,
             message: error.message
@@ -57,40 +21,85 @@ router.post('/test-pdf-parse', upload.single('arquivo'), async (req, res) => {
 });
 
 /**
- * Endpoint para testar dados simulados
+ * Endpoint para testar estrutura de dados de importação em lote
  */
-router.get('/test-simulated', async (req, res) => {
+router.get('/test-batch-structure', async (req, res) => {
     try {
-        // Criar dados simulados para teste
-        const dadosSimulados = `
-UNIVERSIDADE ESTADUAL DE GOIÁS
-RELATÓRIO DE BENS PERMANENTES
-
-LOCALIZAÇÃO: CAMPUS HENRIQUE SANTILLO - ANÁPOLIS
-
-DESCRIÇÃO                           TOMBAMENTO    VALOR ATUAL    MARCA          ESTADO
-COMPUTADOR DESKTOP DELL OPTIPLEX    123456        R$ 2.500,00    DELL          BOM
-NOTEBOOK LENOVO THINKPAD            234567        R$ 3.200,00    LENOVO        ÓTIMO
-IMPRESSORA MULTIFUNCIONAL HP        345678        R$ 800,00      HP            REGULAR
-MONITOR LED 24 POLEGADAS            456789        R$ 450,00      SAMSUNG       BOM
-MESA DE ESCRITÓRIO                  567890        R$ 350,00      NÃO INFORMADA BOM
-CADEIRA ERGONÔMICA                  678901        R$ 280,00      NÃO INFORMADA REGULAR
-
-TOTAL DE ITENS: 6
-VALOR TOTAL: R$ 7.580,00
-`;
-
-        const pdfBuffer = Buffer.from(dadosSimulados, 'utf-8');
-        const parseResult = await pdfParser.parsePDF(pdfBuffer);
+        // Exemplo de estrutura para importação em lote
+        const exemploEstrutura = {
+            bens: [
+                {
+                    numero_patrimonio: "123456",
+                    nome_bem: "Computador Desktop Dell OptiPlex",
+                    descricao: "Computador desktop para uso administrativo",
+                    marca: "DELL",
+                    modelo: "OptiPlex 3090",
+                    numero_serie: "ABC123456",
+                    valor_aquisicao: 2500.00,
+                    data_aquisicao: "2024-01-15",
+                    estado_conservacao: "bom",
+                    observacoes: "Equipamento em perfeito funcionamento",
+                    local: {
+                        nome_local: "Sala de Informática 101",
+                        tipo_local: "laboratório",
+                        descricao: "Laboratório de informática para ensino",
+                        andar: "1º andar",
+                        bloco: "Bloco A",
+                        setor: {
+                            nome_setor: "Departamento de Informática",
+                            descricao: "Setor responsável pela tecnologia da informação"
+                        }
+                    },
+                    categoria: {
+                        nome_categoria: "Equipamentos de Processamento de Dados",
+                        descricao: "Equipamentos utilizados para processamento de dados",
+                        codigo_categoria: "EPD001"
+                    }
+                },
+                {
+                    numero_patrimonio: "234567",
+                    nome_bem: "Impressora Multifuncional HP",
+                    descricao: "Impressora multifuncional para escritório",
+                    marca: "HP",
+                    modelo: "LaserJet MFP M428",
+                    valor_aquisicao: 800.00,
+                    estado_conservacao: "regular",
+                    local: {
+                        nome_local: "Secretaria Acadêmica",
+                        tipo_local: "escritório",
+                        andar: "Térreo",
+                        bloco: "Bloco Principal",
+                        setor: {
+                            nome_setor: "Secretaria Acadêmica",
+                            descricao: "Setor responsável pelos serviços acadêmicos"
+                        }
+                    },
+                    categoria: {
+                        nome_categoria: "Equipamentos de Impressão",
+                        descricao: "Equipamentos para impressão e digitalização"
+                    }
+                }
+            ],
+            validacao_duplicatas: true,
+            auto_criar_relacionamentos: true
+        };
         
         res.json({
             success: true,
-            message: 'Teste com dados simulados executado com sucesso',
-            data: parseResult
+            message: 'Estrutura de exemplo para importação em lote',
+            exemplo: exemploEstrutura,
+            documentacao: {
+                validacao: "/api/importacao-lote/validar",
+                execucao: "/api/importacao-lote/executar",
+                bem_individual: "/api/importacao-lote/bem",
+                categoria: "/api/importacao-lote/categoria",
+                local: "/api/importacao-lote/local",
+                setor: "/api/importacao-lote/setor",
+                estatisticas: "/api/importacao-lote/estatisticas"
+            }
         });
 
     } catch (error: any) {
-        console.error('❌ Erro no teste simulado:', error);
         res.status(500).json({
             success: false,
             message: error.message

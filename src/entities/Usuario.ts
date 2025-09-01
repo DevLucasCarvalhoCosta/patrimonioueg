@@ -40,8 +40,4 @@ export class Usuario {
 
     @Column()
     cod_setor!: number;
-
-    // Relacionamento com ImportacaoBem
-    @OneToMany("ImportacaoBem", "usuario")
-    importacoes!: any[];
 }

@@ -265,4 +265,91 @@ export class BemRepository {
         const result = await qb.getRawMany();
         return result.map((r: any) => ({ cod_categoria: parseInt(r.cod_categoria), nome_categoria: r.nome_categoria, total: parseFloat(r.total) }));
     }
+
+    // Métodos para importação em lote
+    async findNumeroPatrimonioExistentes(numerosPatrimonio: string[]): Promise<string[]> {
+        if (numerosPatrimonio.length === 0) return [];
+        
+        const result = await this.repository
+            .createQueryBuilder('bem')
+            .select('bem.numero_patrimonio')
+            .where('bem.numero_patrimonio IN (:...numeros)', { numeros: numerosPatrimonio })
+            .getMany();
+        
+        return result.map(r => r.numero_patrimonio);
+    }
+
+    async count(): Promise<number> {
+        return this.repository.count({
+            where: { status: 'ativo' }
+        });
+    }
+
+    async countByCategoria(): Promise<Array<{ categoria: string; total: number }>> {
+        const result = await this.repository
+            .createQueryBuilder('bem')
+            .leftJoin('bem.categoria', 'cat')
+            .select('cat.nome_categoria', 'categoria')
+            .addSelect('COUNT(*)', 'total')
+            .where('bem.status = :status', { status: 'ativo' })
+            .groupBy('cat.nome_categoria')
+            .orderBy('total', 'DESC')
+            .getRawMany();
+
+        return result.map((r: any) => ({ 
+            categoria: r.categoria || 'Sem categoria', 
+            total: parseInt(r.total) 
+        }));
+    }
+
+    async countByLocal(): Promise<Array<{ local: string; total: number }>> {
+        const result = await this.repository
+            .createQueryBuilder('bem')
+            .leftJoin('bem.local', 'loc')
+            .select('loc.nome_local', 'local')
+            .addSelect('COUNT(*)', 'total')
+            .where('bem.status = :status', { status: 'ativo' })
+            .groupBy('loc.nome_local')
+            .orderBy('total', 'DESC')
+            .getRawMany();
+
+        return result.map((r: any) => ({ 
+            local: r.local || 'Sem local', 
+            total: parseInt(r.total) 
+        }));
+    }
+
+    async countBySetor(): Promise<Array<{ setor: string; total: number }>> {
+        const result = await this.repository
+            .createQueryBuilder('bem')
+            .leftJoin('bem.local', 'loc')
+            .leftJoin('loc.setor', 'set')
+            .select('set.nome_setor', 'setor')
+            .addSelect('COUNT(*)', 'total')
+            .where('bem.status = :status', { status: 'ativo' })
+            .groupBy('set.nome_setor')
+            .orderBy('total', 'DESC')
+            .getRawMany();
+
+        return result.map((r: any) => ({ 
+            setor: r.setor || 'Sem setor', 
+            total: parseInt(r.total) 
+        }));
+    }
+
+    async countByEstado(): Promise<Array<{ estado: string; total: number }>> {
+        const result = await this.repository
+            .createQueryBuilder('bem')
+            .select('bem.estado_conservacao', 'estado')
+            .addSelect('COUNT(*)', 'total')
+            .where('bem.status = :status', { status: 'ativo' })
+            .groupBy('bem.estado_conservacao')
+            .orderBy('total', 'DESC')
+            .getRawMany();
+
+        return result.map((r: any) => ({ 
+            estado: r.estado || 'Não informado', 
+            total: parseInt(r.total) 
+        }));
+    }
 }
