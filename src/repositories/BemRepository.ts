@@ -355,35 +355,40 @@ export class BemRepository {
 
     async deleteAll(): Promise<{ totalExcluidos: number; totalComTransferencias: number }> {
         try {
-            // Primeiro, contar quantos bens ativos existem
-            const totalAtivos = await this.repository.count({
-                where: { status: 'ativo' }
-            });
+            console.log('[DEBUG] Iniciando deleteAll...');
+            
+            // Usar query SQL direta para evitar problemas com TypeORM
+            const countResult = await this.repository.query(`
+                SELECT COUNT(*) as total FROM bem WHERE status = 'ativo'
+            `);
+            
+            const totalAtivos = parseInt(countResult[0]?.total || '0');
+            console.log(`[DEBUG] Total de bens ativos: ${totalAtivos}`);
 
-            console.log(`[DEBUG] Total de bens ativos encontrados: ${totalAtivos}`);
+            if (totalAtivos === 0) {
+                console.log('[DEBUG] Nenhum bem ativo, retornando...');
+                return {
+                    totalExcluidos: 0,
+                    totalComTransferencias: 0
+                };
+            }
 
-            // Por enquanto, não vamos contar transferências para evitar o erro
-            // Podemos implementar depois quando identificarmos o problema
-            const bensComTransferencias = 0;
+            // Atualizar todos os bens ativos usando query SQL direta
+            const updateResult = await this.repository.query(`
+                UPDATE bem 
+                SET status = 'baixado', data_atualizacao = NOW() 
+                WHERE status = 'ativo'
+            `);
 
-            // Atualizar todos os bens ativos para status 'baixado'
-            const updateResult = await this.repository.update(
-                { status: 'ativo' },
-                { 
-                    status: 'baixado',
-                    data_atualizacao: new Date()
-                }
-            );
-
-            console.log(`[DEBUG] Update result affected:`, updateResult.affected);
+            console.log(`[DEBUG] Update executado com sucesso`);
 
             return {
                 totalExcluidos: totalAtivos,
-                totalComTransferencias: bensComTransferencias
+                totalComTransferencias: 0 // Implementar depois se necessário
             };
         } catch (error) {
-            console.error('[DEBUG] Erro no deleteAll:', error);
-            throw error;
+            console.error('[DEBUG] Erro detalhado no deleteAll:', error);
+            throw new Error(`Erro na exclusão em massa: ${error}`);
         }
     }
 }
