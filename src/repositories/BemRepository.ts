@@ -360,15 +360,22 @@ export class BemRepository {
         });
 
         // Verificar quantos bens têm transferências associadas
-        const bensComTransferencias = await this.repository
-            .createQueryBuilder('bem')
-            .leftJoin('transferencia_bem', 'tb', 'tb.cod_bem = bem.cod_bem')
-            .where('bem.status = :status', { status: 'ativo' })
-            .andWhere('tb.cod_bem IS NOT NULL')
-            .getCount();
+        // Usar uma consulta mais segura para evitar problemas com NaN
+        let bensComTransferencias = 0;
+        try {
+            const result = await this.repository
+                .createQueryBuilder('bem')
+                .innerJoin('transferencia_bem', 'tb', 'tb.cod_bem = bem.cod_bem')
+                .where('bem.status = :status', { status: 'ativo' })
+                .getCount();
+            bensComTransferencias = result || 0;
+        } catch (error) {
+            console.warn('Aviso: Não foi possível contar bens com transferências:', error);
+            bensComTransferencias = 0;
+        }
 
         // Atualizar todos os bens ativos para status 'baixado'
-        await this.repository.update(
+        const updateResult = await this.repository.update(
             { status: 'ativo' },
             { 
                 status: 'baixado',
