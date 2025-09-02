@@ -354,38 +354,36 @@ export class BemRepository {
     }
 
     async deleteAll(): Promise<{ totalExcluidos: number; totalComTransferencias: number }> {
-        // Primeiro, contar quantos bens ativos existem
-        const totalAtivos = await this.repository.count({
-            where: { status: 'ativo' }
-        });
-
-        // Verificar quantos bens têm transferências associadas
-        // Usar uma consulta mais segura para evitar problemas com NaN
-        let bensComTransferencias = 0;
         try {
-            const result = await this.repository
-                .createQueryBuilder('bem')
-                .innerJoin('transferencia_bem', 'tb', 'tb.cod_bem = bem.cod_bem')
-                .where('bem.status = :status', { status: 'ativo' })
-                .getCount();
-            bensComTransferencias = result || 0;
+            // Primeiro, contar quantos bens ativos existem
+            const totalAtivos = await this.repository.count({
+                where: { status: 'ativo' }
+            });
+
+            console.log(`[DEBUG] Total de bens ativos encontrados: ${totalAtivos}`);
+
+            // Por enquanto, não vamos contar transferências para evitar o erro
+            // Podemos implementar depois quando identificarmos o problema
+            const bensComTransferencias = 0;
+
+            // Atualizar todos os bens ativos para status 'baixado'
+            const updateResult = await this.repository.update(
+                { status: 'ativo' },
+                { 
+                    status: 'baixado',
+                    data_atualizacao: new Date()
+                }
+            );
+
+            console.log(`[DEBUG] Update result affected:`, updateResult.affected);
+
+            return {
+                totalExcluidos: totalAtivos,
+                totalComTransferencias: bensComTransferencias
+            };
         } catch (error) {
-            console.warn('Aviso: Não foi possível contar bens com transferências:', error);
-            bensComTransferencias = 0;
+            console.error('[DEBUG] Erro no deleteAll:', error);
+            throw error;
         }
-
-        // Atualizar todos os bens ativos para status 'baixado'
-        const updateResult = await this.repository.update(
-            { status: 'ativo' },
-            { 
-                status: 'baixado',
-                data_atualizacao: new Date()
-            }
-        );
-
-        return {
-            totalExcluidos: totalAtivos,
-            totalComTransferencias: bensComTransferencias
-        };
     }
 }
