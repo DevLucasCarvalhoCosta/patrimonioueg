@@ -159,7 +159,41 @@ export class BemService {
             throw new Error("Bem não encontrado");
         }
 
+        // Verificar se tem dependências
+        const dependencias = await this.bemRepository.checkDependencias(cod_bem);
+        
+        if (dependencias.temDependencias) {
+            throw new Error(
+                `Não é possível excluir o bem pois possui dependências: ${dependencias.detalhes.join(', ')}. ` +
+                `Use exclusão em cascade se necessário.`
+            );
+        }
+
+        // Se não tem dependências, pode excluir normalmente
         await this.bemRepository.delete(cod_bem);
+    }
+
+    async excluirBemComCascade(cod_bem: number): Promise<{
+        bem_excluido: string;
+        transferencias_excluidas: number;
+        detalhes: string[];
+    }> {
+        const bemExistente = await this.bemRepository.findById(cod_bem);
+        if (!bemExistente) {
+            throw new Error("Bem não encontrado");
+        }
+
+        // Verificar dependências antes de excluir
+        const dependencias = await this.bemRepository.checkDependencias(cod_bem);
+
+        // Excluir com cascade
+        await this.bemRepository.deleteWithCascade(cod_bem);
+
+        return {
+            bem_excluido: bemExistente.numero_patrimonio,
+            transferencias_excluidas: dependencias.transferencias,
+            detalhes: dependencias.detalhes
+        };
     }
 
     async obterEstatisticasPorStatus(filtro?: { cod_local?: number; cod_setor?: number }): Promise<{ [key: string]: number }> {

@@ -32,7 +32,7 @@ export class BemRepository {
 
     async findByNumeroPatrimonio(numero_patrimonio: string): Promise<Bem | null> {
         return this.repository.findOne({
-            where: { numero_patrimonio },
+            where: { numero_patrimonio, status: 'ativo' },
             relations: ['local', 'categoria', 'local.setor']
         });
     }
@@ -274,6 +274,7 @@ export class BemRepository {
             .createQueryBuilder('bem')
             .select('bem.numero_patrimonio')
             .where('bem.numero_patrimonio IN (:...numeros)', { numeros: numerosPatrimonio })
+            .andWhere('bem.status = :status', { status: 'ativo' })
             .getMany();
         
         return result.map(r => r.numero_patrimonio);
@@ -359,7 +360,13 @@ export class BemRepository {
             where: { status: 'ativo' }
         });
 
-        // Atualizar todos os bens ativos para status 'baixado'
+        // Contar transferências que serão excluídas
+        const totalTransferencias = await this.countTransferenciasByBensAtivos();
+
+        // Excluir todas as transferências dos bens ativos primeiro (CASCADE)
+        await this.deleteTransferenciasByBensAtivos();
+
+        // Depois excluir todos os bens ativos
         await this.repository.update(
             { status: 'ativo' },
             { 
@@ -370,7 +377,75 @@ export class BemRepository {
 
         return {
             totalExcluidos: totalAtivos,
-            totalComTransferencias: 0 // Pode ser implementado futuramente se necessário
+            totalComTransferencias: totalTransferencias
         };
+    }
+
+    async checkDependencias(cod_bem: number): Promise<{
+        temDependencias: boolean;
+        transferencias: number;
+        detalhes: string[];
+    }> {
+        const transferencias = await this.repository.query(`
+            SELECT COUNT(*) as count 
+            FROM transferencia_bem 
+            WHERE cod_bem = $1
+        `, [cod_bem]);
+
+        const totalTransferencias = parseInt(transferencias[0]?.count || '0');
+        const temDependencias = totalTransferencias > 0;
+        const detalhes: string[] = [];
+
+        if (totalTransferencias > 0) {
+            detalhes.push(`${totalTransferencias} transferência(s) associada(s)`);
+        }
+
+        return {
+            temDependencias,
+            transferencias: totalTransferencias,
+            detalhes
+        };
+    }
+
+    async deleteWithCascade(cod_bem: number): Promise<void> {
+        // Excluir transferências do bem primeiro
+        await this.repository.query(`
+            DELETE FROM transferencia_bem 
+            WHERE cod_bem = $1
+        `, [cod_bem]);
+
+        // Depois excluir o bem (soft delete)
+        await this.repository.update(cod_bem, { 
+            status: 'baixado',
+            data_atualizacao: new Date()
+        });
+    }
+
+    private async countTransferenciasByBensAtivos(): Promise<number> {
+        try {
+            const result = await this.repository.query(`
+                SELECT COUNT(*) as count 
+                FROM transferencia_bem tb 
+                INNER JOIN bem b ON b.cod_bem = tb.cod_bem 
+                WHERE b.status = 'ativo'
+            `);
+            return parseInt(result[0]?.count || '0');
+        } catch (error) {
+            console.warn('Aviso: Não foi possível contar transferências:', error);
+            return 0;
+        }
+    }
+
+    private async deleteTransferenciasByBensAtivos(): Promise<void> {
+        try {
+            await this.repository.query(`
+                DELETE FROM transferencia_bem 
+                WHERE cod_bem IN (
+                    SELECT cod_bem FROM bem WHERE status = 'ativo'
+                )
+            `);
+        } catch (error) {
+            console.warn('Aviso: Não foi possível excluir transferências:', error);
+        }
     }
 }

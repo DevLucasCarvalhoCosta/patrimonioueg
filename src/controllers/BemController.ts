@@ -63,6 +63,24 @@ export class BemController {
         }
     }
 
+    async excluirBemComCascade(req: Request, res: Response) {
+        try {
+            const { cod_bem } = req.params;
+            const resultado = await this.bemService.excluirBemComCascade(Number(cod_bem));
+            
+            // Log da operação para auditoria
+            console.log(`[EXCLUSÃO CASCADE] Usuário ${req.user?.id_usuario} excluiu bem ${resultado.bem_excluido} com ${resultado.transferencias_excluidas} transferências`);
+            
+            res.json({
+                success: true,
+                message: `Bem ${resultado.bem_excluido} excluído com sucesso`,
+                ...resultado
+            });
+        } catch (error: any) {
+            res.status(400).json({ erro: error.message });
+        }
+    }
+
     async listarBensTangiveis(req: Request, res: Response) {
         try {
             const bens = await this.bemService.listarBensTangiveis();

@@ -58,6 +58,7 @@ router.get('/bens/intangiveis', autenticar, (req, res) => bemController.listarBe
 router.post('/bens/tangivel', autenticar, autorizarPerfil('admin'), (req, res) => bemController.criarBemTangivel(req, res));
 router.post('/bens/intangivel', autenticar, autorizarPerfil('admin'), (req, res) => bemController.criarBemIntangivel(req, res));
 router.delete('/bens/excluir-todos', autenticar, autorizarPerfil('admin'), (req, res) => bemController.excluirTodosBens(req, res));
+router.delete('/bens/:cod_bem/cascade', autenticar, autorizarPerfil('admin'), (req, res) => bemController.excluirBemComCascade(req, res));
 router.put('/bens/:cod_bem', autenticar, autorizarPerfil('admin'), (req, res) => bemController.atualizarBem(req, res));
 router.delete('/bens/:cod_bem', autenticar, autorizarPerfil('admin'), (req, res) => bemController.excluirBem(req, res));
 router.get('/bens-estatisticas', autenticar, autorizarPerfil('admin'), (req, res) => bemController.obterEstatisticasPorStatus(req, res));
