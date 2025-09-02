@@ -239,4 +239,38 @@ export class BemService {
         if (index === 3) data.imagem3 = null as any;
         return this.bemRepository.update(cod_bem, data);
     }
+
+    async excluirTodosBens(): Promise<{ 
+        success: boolean;
+        totalExcluidos: number;
+        totalComTransferencias: number;
+        message: string;
+    }> {
+        try {
+            // Verificar se há bens ativos
+            const totalAtivos = await this.bemRepository.count();
+            
+            if (totalAtivos === 0) {
+                return {
+                    success: true,
+                    totalExcluidos: 0,
+                    totalComTransferencias: 0,
+                    message: 'Nenhum bem ativo encontrado para exclusão'
+                };
+            }
+
+            // Executar a exclusão em massa (soft delete)
+            const resultado = await this.bemRepository.deleteAll();
+
+            return {
+                success: true,
+                totalExcluidos: resultado.totalExcluidos,
+                totalComTransferencias: resultado.totalComTransferencias,
+                message: `${resultado.totalExcluidos} bens excluídos com sucesso. ${resultado.totalComTransferencias} bens possuíam histórico de transferências.`
+            };
+
+        } catch (error: any) {
+            throw new Error(`Erro ao excluir todos os bens: ${error.message}`);
+        }
+    }
 }

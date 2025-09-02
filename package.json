@@ -13,7 +13,8 @@
     "migration:revert": "ts-node src/scripts/migrations.ts revert",
     "migration:show": "ts-node src/scripts/migrations.ts show",
     "seed": "ts-node src/scripts/seedData.ts",
-    "test-importacao-lote": "ts-node src/scripts/testImportacaoLote.ts"
+    "test-importacao-lote": "ts-node src/scripts/testImportacaoLote.ts",
+    "test-exclusao-massa": "ts-node src/scripts/testExcluirTodosBens.ts"
   },
   "repository": {
     "type": "git",

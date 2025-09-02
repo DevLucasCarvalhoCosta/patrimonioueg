@@ -129,4 +129,27 @@ export class BemController {
             res.status(400).json({ erro: error.message });
         }
     }
+
+    async excluirTodosBens(req: Request, res: Response) {
+        try {
+            // Verificação adicional de segurança para esta operação crítica
+            const confirmacao = req.body?.confirmacao;
+            
+            if (confirmacao !== 'EXCLUIR_TODOS_OS_BENS') {
+                return res.status(400).json({ 
+                    erro: 'Confirmação obrigatória. Envie { "confirmacao": "EXCLUIR_TODOS_OS_BENS" } no body da requisição.' 
+                });
+            }
+
+            const resultado = await this.bemService.excluirTodosBens();
+            
+            // Log da operação para auditoria
+            console.log(`[EXCLUSÃO MASSA] Usuário ${req.user?.id_usuario} executou exclusão em massa: ${resultado.totalExcluidos} bens excluídos`);
+            
+            res.json(resultado);
+        } catch (error: any) {
+            console.error(`[EXCLUSÃO MASSA ERRO] Usuário ${req.user?.id_usuario}: ${error.message}`);
+            res.status(500).json({ erro: error.message });
+        }
+    }
 }

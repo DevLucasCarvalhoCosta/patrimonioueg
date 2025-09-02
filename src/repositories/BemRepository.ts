@@ -352,4 +352,33 @@ export class BemRepository {
             total: parseInt(r.total) 
         }));
     }
+
+    async deleteAll(): Promise<{ totalExcluidos: number; totalComTransferencias: number }> {
+        // Primeiro, contar quantos bens ativos existem
+        const totalAtivos = await this.repository.count({
+            where: { status: 'ativo' }
+        });
+
+        // Verificar quantos bens têm transferências associadas
+        const bensComTransferencias = await this.repository
+            .createQueryBuilder('bem')
+            .leftJoin('transferencia_bem', 'tb', 'tb.cod_bem = bem.cod_bem')
+            .where('bem.status = :status', { status: 'ativo' })
+            .andWhere('tb.cod_bem IS NOT NULL')
+            .getCount();
+
+        // Atualizar todos os bens ativos para status 'baixado'
+        await this.repository.update(
+            { status: 'ativo' },
+            { 
+                status: 'baixado',
+                data_atualizacao: new Date()
+            }
+        );
+
+        return {
+            totalExcluidos: totalAtivos,
+            totalComTransferencias: bensComTransferencias
+        };
+    }
 }
