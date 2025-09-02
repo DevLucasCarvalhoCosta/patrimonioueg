@@ -247,13 +247,9 @@ export class BemService {
         message: string;
     }> {
         try {
-            console.log('[DEBUG] Iniciando exclusão em massa de bens...');
-            
-            // Usar uma contagem mais direta para evitar problemas
+            // Verificar se há bens ativos usando findAll para ser mais confiável
             const bensAtivos = await this.bemRepository.findAll();
             const totalAtivos = bensAtivos.length;
-            
-            console.log(`[DEBUG] Total de bens ativos encontrados: ${totalAtivos}`);
             
             if (totalAtivos === 0) {
                 return {
@@ -267,8 +263,6 @@ export class BemService {
             // Executar a exclusão em massa (soft delete)
             const resultado = await this.bemRepository.deleteAll();
 
-            console.log('[DEBUG] Exclusão concluída:', resultado);
-
             return {
                 success: true,
                 totalExcluidos: resultado.totalExcluidos,
@@ -277,7 +271,6 @@ export class BemService {
             };
 
         } catch (error: any) {
-            console.error('[DEBUG] Erro durante exclusão:', error);
             throw new Error(`Erro ao excluir todos os bens: ${error.message}`);
         }
     }

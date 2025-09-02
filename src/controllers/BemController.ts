@@ -132,23 +132,15 @@ export class BemController {
 
     async excluirTodosBens(req: Request, res: Response) {
         try {
-            console.log('[DEBUG CONTROLLER] Iniciando excluirTodosBens...');
-            console.log('[DEBUG CONTROLLER] req.body:', req.body);
-            console.log('[DEBUG CONTROLLER] req.user:', req.user);
-            
             // Verificação adicional de segurança para esta operação crítica
             const confirmacao = req.body?.confirmacao;
             
-            console.log('[DEBUG CONTROLLER] confirmacao recebida:', confirmacao);
-            
             if (confirmacao !== 'EXCLUIR_TODOS_OS_BENS') {
-                console.log('[DEBUG CONTROLLER] Confirmação inválida, retornando erro 400');
                 return res.status(400).json({ 
                     erro: 'Confirmação obrigatória. Envie { "confirmacao": "EXCLUIR_TODOS_OS_BENS" } no body da requisição.' 
                 });
             }
 
-            console.log('[DEBUG CONTROLLER] Confirmação válida, chamando service...');
             const resultado = await this.bemService.excluirTodosBens();
             
             // Log da operação para auditoria
@@ -157,7 +149,6 @@ export class BemController {
             res.json(resultado);
         } catch (error: any) {
             console.error(`[EXCLUSÃO MASSA ERRO] Usuário ${req.user?.id_usuario}: ${error.message}`);
-            console.error(`[DEBUG CONTROLLER] Stack trace:`, error.stack);
             res.status(500).json({ erro: error.message });
         }
     }
