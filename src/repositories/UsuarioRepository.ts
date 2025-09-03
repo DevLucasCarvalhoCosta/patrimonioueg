@@ -13,8 +13,16 @@ export class UsuarioRepository {
         return this.repository.find({
             where: { ativo: true },
             relations: ['setor'],
-            select: ['id_usuario', 'nome', 'email', 'cargo', 'perfil', 'telefone', 'cod_setor', 'data_criacao', 'ativo'],
+            select: ['id_usuario', 'nome', 'email', 'cargo', 'perfil', 'telefone', 'cod_setor', 'data_criacao', 'ativo', 'senha_temporaria', 'primeiro_login'],
             order: { nome: 'ASC' }
+        });
+    }
+
+    async findAll() {
+        return this.repository.find({
+            relations: ['setor'],
+            select: ['id_usuario', 'nome', 'email', 'cargo', 'perfil', 'telefone', 'cod_setor', 'data_criacao', 'ativo', 'senha_temporaria', 'primeiro_login'],
+            order: { ativo: 'DESC', nome: 'ASC' }
         });
     }
 
@@ -22,7 +30,7 @@ export class UsuarioRepository {
         return this.repository.find({
             where: { cod_setor, ativo: true },
             relations: ['setor'],
-            select: ['id_usuario', 'nome', 'email', 'cargo', 'perfil', 'telefone', 'cod_setor', 'data_criacao', 'ativo'],
+            select: ['id_usuario', 'nome', 'email', 'cargo', 'perfil', 'telefone', 'cod_setor', 'data_criacao', 'ativo', 'senha_temporaria', 'primeiro_login'],
             order: { nome: 'ASC' }
         });
     }
@@ -38,7 +46,7 @@ export class UsuarioRepository {
         return this.repository.findOne({
             where: { id_usuario: id, ativo: true },
             relations: ['setor'],
-            select: ['id_usuario', 'nome', 'email', 'cargo', 'perfil', 'telefone', 'cod_setor', 'data_criacao', 'ativo']
+            select: ['id_usuario', 'nome', 'email', 'cargo', 'perfil', 'telefone', 'cod_setor', 'data_criacao', 'ativo', 'senha_temporaria', 'primeiro_login', 'senha']
         });
     }    async findByIdAny(id: number) {
         return this.repository.findOne({ where: { id_usuario: id } });

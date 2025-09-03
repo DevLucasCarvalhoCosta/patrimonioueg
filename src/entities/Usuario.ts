@@ -18,6 +18,12 @@ export class Usuario {
     @Column({ length: 255 })
     senha!: string;
 
+    @Column({ default: true })
+    senha_temporaria!: boolean;
+
+    @Column({ type: 'timestamp', nullable: true })
+    primeiro_login?: Date;
+
     @Column({ length: 20, nullable: true })
     telefone?: string;
 

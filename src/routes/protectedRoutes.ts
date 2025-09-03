@@ -16,9 +16,39 @@ const categoriaController = new CategoriaController();
 const localController = new LocalController();
 
 // Rotas de Usuários
-// Rota acessível apenas para admins
+// Listar usuários ativos - apenas admin
 router.get('/admin/usuarios', autenticar, autorizarPerfil('admin'), (req, res) =>
     usuarioController.listarUsuarios(req, res)
+);
+
+// Listar todos os usuários (ativos e inativos) - apenas admin
+router.get('/admin/usuarios/todos', autenticar, autorizarPerfil('admin'), (req, res) =>
+    usuarioController.listarTodosUsuarios(req, res)
+);
+
+// Obter usuário específico - apenas admin
+router.get('/admin/usuarios/:id', autenticar, autorizarPerfil('admin'), (req, res) =>
+    usuarioController.obterUsuario(req, res)
+);
+
+// Atualizar usuário - apenas admin
+router.put('/admin/usuarios/:id', autenticar, autorizarPerfil('admin'), (req, res) =>
+    usuarioController.atualizarUsuario(req, res)
+);
+
+// Excluir (desativar) usuário - apenas admin
+router.delete('/admin/usuarios/:id', autenticar, autorizarPerfil('admin'), (req, res) =>
+    usuarioController.excluirUsuario(req, res)
+);
+
+// Reativar usuário - apenas admin
+router.patch('/admin/usuarios/:id/reativar', autenticar, autorizarPerfil('admin'), (req, res) =>
+    usuarioController.reativarUsuario(req, res)
+);
+
+// Listar usuários por setor - apenas admin
+router.get('/admin/setores/:cod_setor/usuarios', autenticar, autorizarPerfil('admin'), (req, res) =>
+    usuarioController.listarUsuariosPorSetor(req, res)
 );
 
 // Rota acessível para usuários autenticados (admin e local)
