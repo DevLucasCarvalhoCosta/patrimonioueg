@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { CategoriaService } from '../services/CategoriaService';
+import { toInt } from '../utils/number';
 
 export class CategoriaController {
     private categoriaService = new CategoriaService();
@@ -16,7 +17,9 @@ export class CategoriaController {
     async obterCategoria(req: Request, res: Response) {
         try {
             const { cod_categoria } = req.params;
-            const categoria = await this.categoriaService.obterCategoriaPorId(Number(cod_categoria));
+            const id = toInt(cod_categoria);
+            if (id === null) return res.status(400).json({ erro: 'cod_categoria inválido: deve ser inteiro' });
+            const categoria = await this.categoriaService.obterCategoriaPorId(id);
             if (!categoria) return res.status(404).json({ erro: 'Categoria não encontrada' });
             res.json(categoria);
         } catch (error: any) {
@@ -36,7 +39,9 @@ export class CategoriaController {
     async atualizarCategoria(req: Request, res: Response) {
         try {
             const { cod_categoria } = req.params;
-            const categoria = await this.categoriaService.atualizarCategoria(Number(cod_categoria), req.body);
+            const id = toInt(cod_categoria);
+            if (id === null) return res.status(400).json({ erro: 'cod_categoria inválido: deve ser inteiro' });
+            const categoria = await this.categoriaService.atualizarCategoria(id, req.body);
             if (!categoria) return res.status(404).json({ erro: 'Categoria não encontrada' });
             res.json(categoria);
         } catch (error: any) {
@@ -47,7 +52,9 @@ export class CategoriaController {
     async excluirCategoria(req: Request, res: Response) {
         try {
             const { cod_categoria } = req.params;
-            await this.categoriaService.excluirCategoria(Number(cod_categoria));
+            const id = toInt(cod_categoria);
+            if (id === null) return res.status(400).json({ erro: 'cod_categoria inválido: deve ser inteiro' });
+            await this.categoriaService.excluirCategoria(id);
             res.status(204).send();
         } catch (error: any) {
             res.status(400).json({ erro: error.message });
@@ -57,7 +64,9 @@ export class CategoriaController {
     async obterCategoriaComBens(req: Request, res: Response) {
         try {
             const { cod_categoria } = req.params;
-            const categoria = await this.categoriaService.obterCategoriaComBens(Number(cod_categoria));
+            const id = toInt(cod_categoria);
+            if (id === null) return res.status(400).json({ erro: 'cod_categoria inválido: deve ser inteiro' });
+            const categoria = await this.categoriaService.obterCategoriaComBens(id);
             if (!categoria) return res.status(404).json({ erro: 'Categoria não encontrada' });
             res.json(categoria);
         } catch (error: any) {
@@ -68,7 +77,9 @@ export class CategoriaController {
     async contarBensPorCategoria(req: Request, res: Response) {
         try {
             const { cod_categoria } = req.params;
-            const count = await this.categoriaService.contarBensPorCategoria(Number(cod_categoria));
+            const id = toInt(cod_categoria);
+            if (id === null) return res.status(400).json({ erro: 'cod_categoria inválido: deve ser inteiro' });
+            const count = await this.categoriaService.contarBensPorCategoria(id);
             res.json({ quantidade: count });
         } catch (error: any) {
             res.status(500).json({ erro: error.message });

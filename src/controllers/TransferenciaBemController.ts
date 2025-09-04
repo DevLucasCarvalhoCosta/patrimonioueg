@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { TransferenciaBemService } from '../services/TransferenciaBemService';
+import { toInt } from '../utils/number';
 
 export class TransferenciaBemController {
     private transferenciaService = new TransferenciaBemService();
@@ -72,7 +73,9 @@ export class TransferenciaBemController {
     async obterPorId(req: Request, res: Response) {
         try {
             const { cod_transferencia } = req.params;
-            const transferencia = await this.transferenciaService.obterTransferenciaPorId(Number(cod_transferencia));
+            const id = toInt(cod_transferencia);
+            if (id === null) return res.status(400).json({ erro: 'cod_transferencia inválido: deve ser inteiro' });
+            const transferencia = await this.transferenciaService.obterTransferenciaPorId(id);
 
             if (!transferencia) {
                 return res.status(404).json({ erro: 'Transferência não encontrada' });
@@ -91,7 +94,9 @@ export class TransferenciaBemController {
     async listarPorBem(req: Request, res: Response) {
         try {
             const { cod_bem } = req.params;
-            const transferencias = await this.transferenciaService.listarTransferenciasPorBem(Number(cod_bem));
+            const id = toInt(cod_bem);
+            if (id === null) return res.status(400).json({ erro: 'cod_bem inválido: deve ser inteiro' });
+            const transferencias = await this.transferenciaService.listarTransferenciasPorBem(id);
             res.json(transferencias);
         } catch (error: any) {
             res.status(500).json({ erro: error.message });
@@ -106,9 +111,11 @@ export class TransferenciaBemController {
         try {
             const { cod_local } = req.params;
             const { tipo = 'ambos' } = req.query;
-            
+            const id = toInt(cod_local);
+            if (id === null) return res.status(400).json({ erro: 'cod_local inválido: deve ser inteiro' });
+
             const transferencias = await this.transferenciaService.listarTransferenciasPorLocal(
-                Number(cod_local), 
+                id, 
                 tipo as 'origem' | 'destino' | 'ambos'
             );
             res.json(transferencias);
@@ -125,9 +132,11 @@ export class TransferenciaBemController {
         try {
             const { cod_setor } = req.params;
             const { tipo = 'ambos' } = req.query;
-            
+            const id = toInt(cod_setor);
+            if (id === null) return res.status(400).json({ erro: 'cod_setor inválido: deve ser inteiro' });
+
             const transferencias = await this.transferenciaService.listarTransferenciasPorSetor(
-                Number(cod_setor), 
+                id, 
                 tipo as 'origem' | 'destino' | 'ambos'
             );
             res.json(transferencias);
@@ -143,7 +152,9 @@ export class TransferenciaBemController {
     async listarPorUsuario(req: Request, res: Response) {
         try {
             const { id_usuario } = req.params;
-            const transferencias = await this.transferenciaService.listarTransferenciasPorUsuario(Number(id_usuario));
+            const id = toInt(id_usuario);
+            if (id === null) return res.status(400).json({ erro: 'id_usuario inválido: deve ser inteiro' });
+            const transferencias = await this.transferenciaService.listarTransferenciasPorUsuario(id);
             res.json(transferencias);
         } catch (error: any) {
             res.status(500).json({ erro: error.message });
@@ -192,7 +203,9 @@ export class TransferenciaBemController {
     async obterRecentes(req: Request, res: Response) {
         try {
             const { limite = '10' } = req.query;
-            const transferencias = await this.transferenciaService.obterTransferenciasRecentes(Number(limite));
+            const lim = toInt(limite);
+            if (lim === null || lim <= 0) return res.status(400).json({ erro: 'limite inválido: deve ser inteiro positivo' });
+            const transferencias = await this.transferenciaService.obterTransferenciasRecentes(lim);
             res.json(transferencias);
         } catch (error: any) {
             res.status(500).json({ erro: error.message });

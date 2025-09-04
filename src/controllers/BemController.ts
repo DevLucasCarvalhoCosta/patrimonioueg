@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { BemService } from '../services/BemService';
+import { toInt } from '../utils/number';
 
 export class BemController {
     private bemService = new BemService();
@@ -16,7 +17,9 @@ export class BemController {
     async obterBem(req: Request, res: Response) {
         try {
             const { cod_bem } = req.params;
-            const bem = await this.bemService.obterBemPorId(Number(cod_bem));
+            const id = toInt(cod_bem);
+            if (id === null) return res.status(400).json({ erro: 'cod_bem inválido: deve ser inteiro' });
+            const bem = await this.bemService.obterBemPorId(id);
             if (!bem) return res.status(404).json({ erro: 'Bem não encontrado' });
             res.json(bem);
         } catch (error: any) {
@@ -45,7 +48,9 @@ export class BemController {
     async atualizarBem(req: Request, res: Response) {
         try {
             const { cod_bem } = req.params;
-            const bem = await this.bemService.atualizarBem(Number(cod_bem), req.body);
+            const id = toInt(cod_bem);
+            if (id === null) return res.status(400).json({ erro: 'cod_bem inválido: deve ser inteiro' });
+            const bem = await this.bemService.atualizarBem(id, req.body);
             if (!bem) return res.status(404).json({ erro: 'Bem não encontrado' });
             res.json(bem);
         } catch (error: any) {
@@ -56,7 +61,9 @@ export class BemController {
     async excluirBem(req: Request, res: Response) {
         try {
             const { cod_bem } = req.params;
-            await this.bemService.excluirBem(Number(cod_bem));
+            const id = toInt(cod_bem);
+            if (id === null) return res.status(400).json({ erro: 'cod_bem inválido: deve ser inteiro' });
+            await this.bemService.excluirBem(id);
             res.status(204).send();
         } catch (error: any) {
             res.status(400).json({ erro: error.message });
@@ -66,7 +73,9 @@ export class BemController {
     async excluirBemComCascade(req: Request, res: Response) {
         try {
             const { cod_bem } = req.params;
-            const resultado = await this.bemService.excluirBemComCascade(Number(cod_bem));
+            const id = toInt(cod_bem);
+            if (id === null) return res.status(400).json({ erro: 'cod_bem inválido: deve ser inteiro' });
+            const resultado = await this.bemService.excluirBemComCascade(id);
             
             // Log da operação para auditoria
             console.log(`[EXCLUSÃO CASCADE] Usuário ${req.user?.id_usuario} excluiu bem ${resultado.bem_excluido} com ${resultado.transferencias_excluidas} transferências`);
@@ -131,7 +140,9 @@ export class BemController {
             const { cod_bem } = req.params;
             const files = (req as any).files as Array<Express.Multer.File> | undefined;
             const caminhos = (files || []).map(f => `/uploads/bens/${f.filename}`);
-            const atualizado = await this.bemService.atualizarImagens(Number(cod_bem), caminhos);
+            const id = toInt(cod_bem);
+            if (id === null) return res.status(400).json({ erro: 'cod_bem inválido: deve ser inteiro' });
+            const atualizado = await this.bemService.atualizarImagens(id, caminhos);
             res.json(atualizado);
         } catch (error: any) {
             res.status(400).json({ erro: error.message });
@@ -141,7 +152,11 @@ export class BemController {
     async removerImagem(req: Request, res: Response) {
         try {
             const { cod_bem, index } = req.params;
-            const atualizado = await this.bemService.removerImagem(Number(cod_bem), Number(index) as 1|2|3);
+            const id = toInt(cod_bem);
+            const idx = toInt(index);
+            if (id === null) return res.status(400).json({ erro: 'cod_bem inválido: deve ser inteiro' });
+            if (idx === null || (idx < 1 || idx > 3)) return res.status(400).json({ erro: 'index inválido: deve ser 1, 2 ou 3' });
+            const atualizado = await this.bemService.removerImagem(id, idx as 1|2|3);
             res.json(atualizado);
         } catch (error: any) {
             res.status(400).json({ erro: error.message });
