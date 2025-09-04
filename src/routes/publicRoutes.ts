@@ -12,7 +12,7 @@ const transferenciaController = new TransferenciaBemController();
 
 // Proxy público para dados abertos (datastore_search)
 // Repassa todos os query params, força JSON, timeout de 60s e logs de debug
-router.get('/proxy/datastore_search', async (req, res) => {
+const datastoreProxyHandler = async (req: express.Request, res: express.Response) => {
     const requestId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
     const start = Date.now();
 
@@ -93,7 +93,11 @@ router.get('/proxy/datastore_search', async (req, res) => {
             durationMs: duration,
         });
     }
-});
+};
+
+// Registrar rotas para o mesmo handler (apelidos)
+router.get('/proxy/datastore_search', datastoreProxyHandler);
+router.get('/ckan/datastore_search', datastoreProxyHandler);
 
 // Rotas públicas de bens
 router.get('/bens', (req, res) => bemController.listarBens(req, res));
