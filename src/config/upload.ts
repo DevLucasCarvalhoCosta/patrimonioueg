@@ -2,8 +2,9 @@ import fs from 'fs';
 import path from 'path';
 import multer, { FileFilterCallback } from 'multer';
 import { Request } from 'express';
+import { CONFIG } from './env';
 
-const UPLOAD_ROOT = process.env.UPLOAD_DIR || path.resolve(process.cwd(), 'uploads');
+const UPLOAD_ROOT = CONFIG.UPLOAD_DIR || path.resolve(process.cwd(), 'uploads');
 const BENS_DIR = path.join(UPLOAD_ROOT, 'bens');
 
 // Garante que as pastas existam
@@ -39,5 +40,4 @@ export const uploadBens = multer({
   }
 });
 
-export const bensPublicPath = '/uploads/bens';
-export const bensDiskPath = BENS_DIR;
+// Paths kept internal; static serving is configured in index.ts

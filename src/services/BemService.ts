@@ -4,6 +4,7 @@ import { CategoriaRepository } from "../repositories/CategoriaRepository";
 import { Bem } from "../entities/Bem";
 import { BemTangivel } from "../entities/BemTangivel";
 import { BemIntangivel } from "../entities/BemIntangivel";
+import { deleteUploadImageSafe } from "../utils/files";
 
 export class BemService {
     private bemRepository: BemRepository;
@@ -153,6 +154,16 @@ export class BemService {
         return this.bemRepository.update(cod_bem, dadosBem);
     }
 
+    async darBaixa(cod_bem: number, observacoes?: string): Promise<Bem | null> {
+        const bemExistente = await this.bemRepository.findById(cod_bem);
+        if (!bemExistente) {
+            throw new Error("Bem não encontrado");
+        }
+
+        // Não remove imagens nem dependências; apenas status
+        return this.bemRepository.baixar(cod_bem, observacoes);
+    }
+
     async excluirBem(cod_bem: number): Promise<void> {
         const bemExistente = await this.bemRepository.findById(cod_bem);
         if (!bemExistente) {
@@ -169,8 +180,16 @@ export class BemService {
             );
         }
 
-        // Se não tem dependências, pode excluir normalmente
-        await this.bemRepository.delete(cod_bem);
+    // Remover imagens do disco e limpar colunas
+    await Promise.all([
+        deleteUploadImageSafe(bemExistente.imagem1),
+        deleteUploadImageSafe(bemExistente.imagem2),
+        deleteUploadImageSafe(bemExistente.imagem3)
+    ]);
+    await this.bemRepository.clearImages(cod_bem);
+
+    // Se não tem dependências, pode excluir (hard delete)
+    await this.bemRepository.delete(cod_bem);
     }
 
     async excluirBemComCascade(cod_bem: number): Promise<{
@@ -183,8 +202,16 @@ export class BemService {
             throw new Error("Bem não encontrado");
         }
 
-        // Verificar dependências antes de excluir
+    // Verificar dependências antes de excluir
         const dependencias = await this.bemRepository.checkDependencias(cod_bem);
+
+    // Remover imagens do disco e limpar colunas antes do hard delete
+    await Promise.all([
+        deleteUploadImageSafe(bemExistente.imagem1),
+        deleteUploadImageSafe(bemExistente.imagem2),
+        deleteUploadImageSafe(bemExistente.imagem3)
+    ]);
+    await this.bemRepository.clearImages(cod_bem);
 
         // Excluir com cascade
         await this.bemRepository.deleteWithCascade(cod_bem);
@@ -281,7 +308,7 @@ export class BemService {
         message: string;
     }> {
         try {
-            // Verificar se há bens ativos usando findAll para ser mais confiável
+            // Listar bens ativos para limpar imagens associadas
             const bensAtivos = await this.bemRepository.findAll();
             const totalAtivos = bensAtivos.length;
             
@@ -294,7 +321,14 @@ export class BemService {
                 };
             }
 
-            // Executar a exclusão em massa (soft delete)
+            // Remover imagens de todos os bens ativos
+            await Promise.all(bensAtivos.flatMap(b => [
+                deleteUploadImageSafe(b.imagem1),
+                deleteUploadImageSafe(b.imagem2),
+                deleteUploadImageSafe(b.imagem3)
+            ]));
+
+            // Executar a exclusão em massa (hard delete de bens ativos)
             const resultado = await this.bemRepository.deleteAll();
 
             return {

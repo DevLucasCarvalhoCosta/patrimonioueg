@@ -1,14 +1,12 @@
+import type { JwtPayload } from '../config/env';
+
 declare global {
-    namespace Express {
-        interface Request {
-            user?: {
-                id: number;
-                id_usuario: number;
-                perfil: 'admin' | 'local';
-            };
-            files?: any;
-        }
+  namespace Express {
+    interface Request {
+      user?: JwtPayload;
+      files?: any;
     }
+  }
 }
 
-export { };
+export {};

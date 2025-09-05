@@ -109,8 +109,31 @@ export class BemRepository {
         return this.findById(cod_bem);
     }
 
+    // Dar baixa (inativar) no bem sem excluir
+    async baixar(cod_bem: number, observacoes?: string): Promise<Bem | null> {
+        const data: Partial<Bem> = {
+            status: 'baixado',
+            data_atualizacao: new Date(),
+        } as any;
+        if (typeof observacoes === 'string' && observacoes.trim().length > 0) {
+            (data as any).observacoes = observacoes;
+        }
+        await this.repository.update(cod_bem, data);
+        return this.findById(cod_bem);
+    }
+
     async delete(cod_bem: number): Promise<void> {
-        await this.repository.update(cod_bem, { status: 'baixado' });
+    await this.repository.delete({ cod_bem });
+    }
+
+    async clearImages(cod_bem: number): Promise<void> {
+        await this.repository.update(cod_bem, { imagem1: null as any, imagem2: null as any, imagem3: null as any, data_atualizacao: new Date() });
+    }
+
+    async getImagePaths(cod_bem: number): Promise<{ imagem1?: string | null; imagem2?: string | null; imagem3?: string | null } | null> {
+        const row = await this.repository.findOne({ where: { cod_bem }, select: ['cod_bem', 'imagem1', 'imagem2', 'imagem3'] as any });
+        if (!row) return null;
+        return { imagem1: row.imagem1, imagem2: row.imagem2, imagem3: row.imagem3 };
     }
 
     async findBySetor(cod_setor: number): Promise<Bem[]> {
@@ -366,14 +389,12 @@ export class BemRepository {
         // Excluir todas as transferências dos bens ativos primeiro (CASCADE)
         await this.deleteTransferenciasByBensAtivos();
 
-        // Depois excluir todos os bens ativos
-        await this.repository.update(
-            { status: 'ativo' },
-            { 
-                status: 'baixado',
-                data_atualizacao: new Date()
-            }
-        );
+        await this.repository
+            .createQueryBuilder()
+            .delete()
+            .from(Bem)
+            .where('status = :status', { status: 'ativo' })
+            .execute();
 
         return {
             totalExcluidos: totalAtivos,
@@ -414,11 +435,8 @@ export class BemRepository {
             WHERE cod_bem = $1
         `, [cod_bem]);
 
-        // Depois excluir o bem (soft delete)
-        await this.repository.update(cod_bem, { 
-            status: 'baixado',
-            data_atualizacao: new Date()
-        });
+    // Depois excluir o bem (hard delete)
+    await this.repository.delete({ cod_bem });
     }
 
     private async countTransferenciasByBensAtivos(): Promise<number> {

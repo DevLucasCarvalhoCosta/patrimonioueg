@@ -5,7 +5,7 @@ import { SetorController } from '../controllers/SetorController';
 import { BemController } from '../controllers/BemController';
 import { CategoriaController } from '../controllers/CategoriaController';
 import { LocalController } from '../controllers/LocalController';
-import { uploadBens, bensPublicPath } from '../config/upload';
+import { uploadBens } from '../config/upload';
 import transferenciasRoutes from './transferenciasRoutes';
 
 const router = express.Router();
@@ -90,6 +90,7 @@ router.post('/bens/intangivel', autenticar, autorizarPerfil('admin'), (req, res)
 router.delete('/bens/excluir-todos', autenticar, autorizarPerfil('admin'), (req, res) => bemController.excluirTodosBens(req, res));
 router.delete('/bens/:cod_bem/cascade', autenticar, autorizarPerfil('admin'), (req, res) => bemController.excluirBemComCascade(req, res));
 router.put('/bens/:cod_bem', autenticar, autorizarPerfil('admin'), (req, res) => bemController.atualizarBem(req, res));
+router.patch('/bens/:cod_bem/baixa', autenticar, autorizarPerfil('admin'), (req, res) => bemController.darBaixa(req, res));
 router.delete('/bens/:cod_bem', autenticar, autorizarPerfil('admin'), (req, res) => bemController.excluirBem(req, res));
 router.get('/bens-estatisticas', autenticar, autorizarPerfil('admin'), (req, res) => bemController.obterEstatisticasPorStatus(req, res));
 router.get('/bens-estatisticas/painel', autenticar, autorizarPerfil('admin'), (req, res) => bemController.obterPainelEstatisticas(req, res));

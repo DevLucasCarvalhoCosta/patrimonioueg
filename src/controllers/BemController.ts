@@ -58,6 +58,20 @@ export class BemController {
         }
     }
 
+    async darBaixa(req: Request, res: Response) {
+        try {
+            const { cod_bem } = req.params;
+            const id = toInt(cod_bem);
+            if (id === null) return res.status(400).json({ erro: 'cod_bem inválido: deve ser inteiro' });
+            const { observacoes } = req.body || {};
+            const atualizado = await this.bemService.darBaixa(id, observacoes);
+            if (!atualizado) return res.status(404).json({ erro: 'Bem não encontrado' });
+            res.json({ success: true, message: 'Bem baixado com sucesso', bem: atualizado });
+        } catch (error: any) {
+            res.status(400).json({ erro: error.message });
+        }
+    }
+
     async excluirBem(req: Request, res: Response) {
         try {
             const { cod_bem } = req.params;
