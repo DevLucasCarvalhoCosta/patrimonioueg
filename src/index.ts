@@ -21,6 +21,12 @@ app.use(express.urlencoded({ extended: true, limit: '25mb' }));
 const UPLOAD_DIR = CONFIG.UPLOAD_DIR || path.resolve(process.cwd(), 'uploads');
 app.use('/uploads', express.static(UPLOAD_DIR));
 
+// LOG GLOBAL para rastrear TODAS as requisições
+app.use((req, res, next) => {
+    console.log(`🌍 GLOBAL: ${req.method} ${req.path} - URL: ${req.url} - OriginalUrl: ${req.originalUrl}`);
+    next();
+});
+
 // Rotas
 app.get("/", (_req, res) => {
   res.send("🚀 Servidor PatrimônioUEG rodando com sucesso");
