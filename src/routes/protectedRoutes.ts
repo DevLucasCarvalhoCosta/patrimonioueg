@@ -15,12 +15,6 @@ const bemController = new BemController();
 const categoriaController = new CategoriaController();
 const localController = new LocalController();
 
-// Middleware para logar todas as requisições nas rotas protegidas
-router.use((req, res, next) => {
-    console.log(`🟠 PROTECTED ROUTES: ${req.method} ${req.path} - URL: ${req.url} - OriginalUrl: ${req.originalUrl}`);
-    next();
-});
-
 // Rotas de Usuários
 // Listar usuários ativos - apenas admin
 router.get('/admin/usuarios', autenticar, autorizarPerfil('admin'), (req, res) =>

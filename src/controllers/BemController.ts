@@ -108,7 +108,6 @@ export class BemController {
 
     async listarBensTangiveis(req: Request, res: Response) {
         try {
-            console.log(`[DEBUG] listarBensTangiveis chamado | URL: ${req.originalUrl} | Path: ${req.path}`);
             const bens = await this.bemService.listarBensTangiveis();
             res.json(bens);
         } catch (error: any) {
