@@ -17,8 +17,12 @@ export class BemController {
     async obterBem(req: Request, res: Response) {
         try {
             const { cod_bem } = req.params;
+            console.log(`[DEBUG] obterBem chamado com cod_bem: "${cod_bem}" | URL: ${req.originalUrl} | Path: ${req.path}`);
             const id = toInt(cod_bem);
-            if (id === null) return res.status(400).json({ erro: 'cod_bem inválido: deve ser inteiro' });
+            if (id === null) {
+                console.log(`[DEBUG] toInt("${cod_bem}") retornou null - enviando erro 400`);
+                return res.status(400).json({ erro: 'cod_bem inválido: deve ser inteiro' });
+            }
             const bem = await this.bemService.obterBemPorId(id);
             if (!bem) return res.status(404).json({ erro: 'Bem não encontrado' });
             res.json(bem);
@@ -106,6 +110,7 @@ export class BemController {
 
     async listarBensTangiveis(req: Request, res: Response) {
         try {
+            console.log(`[DEBUG] listarBensTangiveis chamado | URL: ${req.originalUrl} | Path: ${req.path}`);
             const bens = await this.bemService.listarBensTangiveis();
             res.json(bens);
         } catch (error: any) {
