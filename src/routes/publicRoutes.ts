@@ -101,6 +101,9 @@ router.get('/ckan/datastore_search', datastoreProxyHandler);
 
 // Rotas públicas de bens
 router.get('/bens', (req, res) => bemController.listarBens(req, res));
+// IMPORTANTE: Rotas específicas DEVEM vir ANTES da rota genérica /:cod_bem
+router.get('/bens/tangiveis', (req, res) => bemController.listarBensTangiveis(req, res));
+router.get('/bens/intangiveis', (req, res) => bemController.listarBensIntangiveis(req, res));
 // Rota específica para histórico DEVE vir antes da rota genérica /:cod_bem
 router.get('/bens/:cod_bem/historico-transferencias', (req, res) => {
     // Filtra apenas transferências executadas para exibição pública

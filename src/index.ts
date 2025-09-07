@@ -31,13 +31,13 @@ app.get('/healthz', (_req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
-// Rotas protegidas PRIMEIRO (para capturar /bens/tangiveis antes de /bens/:cod_bem)
-app.use("/api", protectedRoutes);
-app.use("/api", importacaoLoteRoutes);
-// Public routes disponíveis sob /, /api/public e /api (para compatibilidade)
+// Public routes PRIMEIRO (para /bens/tangiveis ser acessível publicamente)
 app.use("/api/public", publicRoutes);
 app.use("/api", publicRoutes);
 app.use("/", publicRoutes);
+// Rotas protegidas DEPOIS (para não interceptar rotas públicas)
+app.use("/api", protectedRoutes);
+app.use("/api", importacaoLoteRoutes);
 app.use("/api/test", testRoutes);
 
 // Compat: aliases públicos sem autenticação (para manter URLs antigas)
