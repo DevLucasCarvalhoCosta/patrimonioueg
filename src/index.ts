@@ -10,6 +10,7 @@ import importacaoLoteRoutes from "./routes/importacaoLoteRoutes";
 import testRoutes from "./routes/testRoutes";
 import { CONFIG } from "./config/env";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler";
+import { CategoriaController } from "./controllers/CategoriaController";
 
 // Inicializar o servidor Express
 const app = express();
@@ -33,6 +34,11 @@ app.use("/api/public", publicRoutes);
 app.use("/api", protectedRoutes);
 app.use("/api", importacaoLoteRoutes);
 app.use("/api/test", testRoutes);
+
+// Compat: aliases públicos sem autenticação (para manter URLs antigas)
+const categoriaPublicAlias = new CategoriaController();
+app.get("/api/categorias", (req, res) => categoriaPublicAlias.listarCategorias(req, res));
+app.get("/api/categorias/:cod_categoria", (req, res) => categoriaPublicAlias.obterCategoria(req, res));
 
 const PORT = CONFIG.PORT;
 
