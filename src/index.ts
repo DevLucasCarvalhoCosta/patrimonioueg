@@ -11,6 +11,7 @@ import testRoutes from "./routes/testRoutes";
 import { CONFIG } from "./config/env";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler";
 import { CategoriaController } from "./controllers/CategoriaController";
+import { LocalController } from "./controllers/LocalController";
 
 // Inicializar o servidor Express
 const app = express();
@@ -30,7 +31,9 @@ app.get('/healthz', (_req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+// Public routes available under both /api/public (new) and /api (compat)
 app.use("/api/public", publicRoutes);
+app.use("/api", publicRoutes);
 app.use("/api", protectedRoutes);
 app.use("/api", importacaoLoteRoutes);
 app.use("/api/test", testRoutes);
@@ -39,6 +42,10 @@ app.use("/api/test", testRoutes);
 const categoriaPublicAlias = new CategoriaController();
 app.get("/api/categorias", (req, res) => categoriaPublicAlias.listarCategorias(req, res));
 app.get("/api/categorias/:cod_categoria", (req, res) => categoriaPublicAlias.obterCategoria(req, res));
+
+const localPublicAlias = new LocalController();
+app.get("/api/locais", (req, res) => localPublicAlias.listarLocais(req, res));
+app.get("/api/locais/:cod_local", (req, res) => localPublicAlias.obterLocal(req, res));
 
 const PORT = CONFIG.PORT;
 
