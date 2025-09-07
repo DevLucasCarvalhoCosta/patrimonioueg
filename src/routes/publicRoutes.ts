@@ -10,6 +10,12 @@ const categoriaController = new CategoriaController();
 const localController = new LocalController();
 const transferenciaController = new TransferenciaBemController();
 
+// Middleware para logar todas as requisições nas rotas públicas
+router.use((req, res, next) => {
+    console.log(`🔵 PUBLIC ROUTES: ${req.method} ${req.path} - URL: ${req.url} - OriginalUrl: ${req.originalUrl}`);
+    next();
+});
+
 // Proxy público para dados abertos (datastore_search)
 // Repassa todos os query params, força JSON, timeout de 60s e logs de debug
 const datastoreProxyHandler = async (req: express.Request, res: express.Response) => {
