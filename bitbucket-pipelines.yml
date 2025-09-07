@@ -4,9 +4,8 @@ pipelines:
   branches:
     main:
       - step:
-          name: 🚀 Deploy no servidor CLT-TRINDADE-1
+          name: 🚀 Deploy para Produção
           deployment: production
-          trigger: manual
           script:
             - echo "🔐 Preparando chave SSH..."
             - mkdir -p ~/.ssh
@@ -54,42 +53,4 @@ pipelines:
                 echo '  - Health check: OK' &&
                 echo '  - API Categorias: OK' &&
                 echo '  - API Locais: OK'
-              "
-      - step:
-          name: 🔄 Deploy automático (opcional)
-          deployment: production
-          trigger: automatic
-          condition:
-            changesets:
-              includePaths:
-                - "src/**"
-                - "package.json"
-                - "package-lock.json"
-                - "tsconfig.json"
-          script:
-            - echo "🔐 Preparando chave SSH..."
-            - mkdir -p ~/.ssh
-            - echo "$SSH_KEY" > ~/.ssh/id_ed25519
-            - chmod 600 ~/.ssh/id_ed25519
-            - echo "🚀 Deploy automático ativado por mudanças no código..."
-            - |
-              ssh -p 8740 -o StrictHostKeyChecking=no usuario@200.137.241.42 "
-                set -e &&
-                cd ~/patrimonioueg &&
-                cp .env .env.backup || true &&
-                git fetch origin main &&
-                git reset --hard origin/main &&
-                cp .env.backup .env &&
-                npm ci || npm install &&
-                npm run build &&
-                npm run migration:run || true &&
-                mkdir -p logs &&
-                if pm2 list | grep -q 'patrimonioueg'; then 
-                  pm2 restart patrimonioueg --update-env; 
-                else 
-                  pm2 start ecosystem.config.js && pm2 save; 
-                fi &&
-                sleep 3 &&
-                curl -f http://127.0.0.1:3000/healthz > /dev/null &&
-                echo '✅ Deploy automático concluído!'
               "
