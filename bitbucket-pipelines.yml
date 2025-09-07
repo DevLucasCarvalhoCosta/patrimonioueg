@@ -5,30 +5,91 @@ pipelines:
     main:
       - step:
           name: 🚀 Deploy no servidor CLT-TRINDADE-1
+          deployment: production
+          trigger: manual
           script:
             - echo "🔐 Preparando chave SSH..."
             - mkdir -p ~/.ssh
             - echo "$SSH_KEY" > ~/.ssh/id_ed25519
             - chmod 600 ~/.ssh/id_ed25519
-            - echo "🚀 Iniciando deploy..."
-            - ssh -p 8740 -o StrictHostKeyChecking=no usuario@200.137.241.42 "
+            - echo "🚀 Iniciando deploy para produção..."
+            - |
+              ssh -p 8740 -o StrictHostKeyChecking=no usuario@200.137.241.42 "
                 set -e &&
                 echo '📂 Navegando para diretório do projeto...' &&
                 cd ~/patrimonioueg &&
                 echo '🔄 Fazendo backup do .env atual...' &&
                 cp .env .env.backup || true &&
                 echo '📥 Atualizando código...' &&
-                git pull origin main &&
+                git fetch origin main &&
+                git reset --hard origin/main &&
+                echo '♻️ Restaurando configurações...' &&
+                cp .env.backup .env &&
                 echo '📦 Instalando dependências...' &&
-                npm ci --production=false &&
+                npm ci || npm install &&
                 echo '🔨 Fazendo build...' &&
                 npm run build &&
                 echo '🗃️ Executando migrações...' &&
                 npm run migration:run || true &&
-                echo '📁 Criando diretório de logs...' &&
+                echo '📁 Criando diretórios necessários...' &&
                 mkdir -p logs &&
+                sudo mkdir -p /var/lib/patrimonio-uploads || true &&
+                sudo chown usuario:usuario /var/lib/patrimonio-uploads || true &&
                 echo '🔄 Reiniciando aplicação...' &&
-                if pm2 list | grep -q 'patrimonioueg'; then pm2 restart patrimonioueg; else pm2 start ecosystem.config.js && pm2 save; fi &&
-                echo '✅ Deploy concluído!' &&
-                pm2 status patrimonioueg
+                if pm2 list | grep -q 'patrimonioueg'; then 
+                  pm2 restart patrimonioueg --update-env; 
+                else 
+                  pm2 start ecosystem.config.js && pm2 save; 
+                fi &&
+                echo '⏳ Aguardando inicialização...' &&
+                sleep 5 &&
+                echo '🧪 Testando aplicação...' &&
+                curl -f http://127.0.0.1:3000/healthz > /dev/null || (echo '❌ Falha no health check' && exit 1) &&
+                curl -s http://127.0.0.1:3000/api/categorias > /dev/null || (echo '❌ Falha no endpoint categorias' && exit 1) &&
+                curl -s http://127.0.0.1:3000/api/locais > /dev/null || (echo '❌ Falha no endpoint locais' && exit 1) &&
+                echo '✅ Deploy concluído com sucesso!' &&
+                echo '📊 Status da aplicação:' &&
+                pm2 status patrimonioueg &&
+                echo '🌐 Endpoints funcionando:' &&
+                echo '  - Health check: OK' &&
+                echo '  - API Categorias: OK' &&
+                echo '  - API Locais: OK'
+              "
+      - step:
+          name: 🔄 Deploy automático (opcional)
+          deployment: production
+          trigger: automatic
+          condition:
+            changesets:
+              includePaths:
+                - "src/**"
+                - "package.json"
+                - "package-lock.json"
+                - "tsconfig.json"
+          script:
+            - echo "🔐 Preparando chave SSH..."
+            - mkdir -p ~/.ssh
+            - echo "$SSH_KEY" > ~/.ssh/id_ed25519
+            - chmod 600 ~/.ssh/id_ed25519
+            - echo "🚀 Deploy automático ativado por mudanças no código..."
+            - |
+              ssh -p 8740 -o StrictHostKeyChecking=no usuario@200.137.241.42 "
+                set -e &&
+                cd ~/patrimonioueg &&
+                cp .env .env.backup || true &&
+                git fetch origin main &&
+                git reset --hard origin/main &&
+                cp .env.backup .env &&
+                npm ci || npm install &&
+                npm run build &&
+                npm run migration:run || true &&
+                mkdir -p logs &&
+                if pm2 list | grep -q 'patrimonioueg'; then 
+                  pm2 restart patrimonioueg --update-env; 
+                else 
+                  pm2 start ecosystem.config.js && pm2 save; 
+                fi &&
+                sleep 3 &&
+                curl -f http://127.0.0.1:3000/healthz > /dev/null &&
+                echo '✅ Deploy automático concluído!'
               "

@@ -101,6 +101,12 @@ router.get('/ckan/datastore_search', datastoreProxyHandler);
 
 // Rotas públicas de bens
 router.get('/bens', (req, res) => bemController.listarBens(req, res));
+// Rota específica para histórico DEVE vir antes da rota genérica /:cod_bem
+router.get('/bens/:cod_bem/historico-transferencias', (req, res) => {
+    // Filtra apenas transferências executadas para exibição pública
+    req.query.status = 'executada';
+    transferenciaController.listarPorBem(req, res);
+});
 router.get('/bens/:cod_bem', (req, res) => bemController.obterBem(req, res));
 
 // Rotas públicas de categorias
@@ -112,10 +118,6 @@ router.get('/locais', (req, res) => localController.listarLocais(req, res));
 router.get('/locais/:cod_local', (req, res) => localController.obterLocal(req, res));
 
 // Rotas públicas de histórico de transferências (apenas executadas)
-router.get('/bens/:cod_bem/historico-transferencias', (req, res) => {
-    // Filtra apenas transferências executadas para exibição pública
-    req.query.status = 'executada';
-    transferenciaController.listarPorBem(req, res);
-});
+// REMOVIDO: esta rota foi movida para cima para evitar conflito de rotas
 
 export default router;
