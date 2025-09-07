@@ -31,9 +31,10 @@ app.get('/healthz', (_req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
-// Public routes available under both /api/public (new) and /api (compat)
+// Public routes available under / (root), /api/public (new) and /api (compat)
 app.use("/api/public", publicRoutes);
 app.use("/api", publicRoutes);
+app.use("/", publicRoutes);
 app.use("/api", protectedRoutes);
 app.use("/api", importacaoLoteRoutes);
 app.use("/api/test", testRoutes);
