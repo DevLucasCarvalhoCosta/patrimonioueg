@@ -17,10 +17,8 @@ export class BemController {
     async obterBem(req: Request, res: Response) {
         try {
             const { cod_bem } = req.params;
-            console.log(`[DEBUG] obterBem chamado com cod_bem: "${cod_bem}" | URL: ${req.originalUrl} | Path: ${req.path}`);
             const id = toInt(cod_bem);
             if (id === null) {
-                console.log(`[DEBUG] toInt("${cod_bem}") retornou null - enviando erro 400`);
                 return res.status(400).json({ erro: 'cod_bem inválido: deve ser inteiro' });
             }
             const bem = await this.bemService.obterBemPorId(id);

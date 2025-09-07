@@ -83,8 +83,7 @@ router.delete('/setores/:cod_setor', autenticar, autorizarPerfil('admin'), (req,
 );
 
 // Rotas protegidas de Bens
-router.get('/bens/tangiveis', autenticar, (req, res) => bemController.listarBensTangiveis(req, res));
-router.get('/bens/intangiveis', autenticar, (req, res) => bemController.listarBensIntangiveis(req, res));
+// NOTA: /bens/tangiveis e /bens/intangiveis estão nas rotas PÚBLICAS para acesso sem autenticação
 router.post('/bens/tangivel', autenticar, autorizarPerfil('admin'), (req, res) => bemController.criarBemTangivel(req, res));
 router.post('/bens/intangivel', autenticar, autorizarPerfil('admin'), (req, res) => bemController.criarBemIntangivel(req, res));
 router.delete('/bens/excluir-todos', autenticar, autorizarPerfil('admin'), (req, res) => bemController.excluirTodosBens(req, res));
