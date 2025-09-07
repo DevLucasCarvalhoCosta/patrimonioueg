@@ -100,17 +100,30 @@ router.get('/proxy/datastore_search', datastoreProxyHandler);
 router.get('/ckan/datastore_search', datastoreProxyHandler);
 
 // Rotas públicas de bens
-router.get('/bens', (req, res) => bemController.listarBens(req, res));
+router.get('/bens', (req, res) => {
+    console.log('🟢 PUBLIC: Executando rota /bens');
+    bemController.listarBens(req, res);
+});
 // IMPORTANTE: Rotas específicas DEVEM vir ANTES da rota genérica /:cod_bem
-router.get('/bens/tangiveis', (req, res) => bemController.listarBensTangiveis(req, res));
-router.get('/bens/intangiveis', (req, res) => bemController.listarBensIntangiveis(req, res));
+router.get('/bens/tangiveis', (req, res) => {
+    console.log('🟢 PUBLIC: Executando rota /bens/tangiveis');
+    bemController.listarBensTangiveis(req, res);
+});
+router.get('/bens/intangiveis', (req, res) => {
+    console.log('🟢 PUBLIC: Executando rota /bens/intangiveis');
+    bemController.listarBensIntangiveis(req, res);
+});
 // Rota específica para histórico DEVE vir antes da rota genérica /:cod_bem
 router.get('/bens/:cod_bem/historico-transferencias', (req, res) => {
     // Filtra apenas transferências executadas para exibição pública
     req.query.status = 'executada';
     transferenciaController.listarPorBem(req, res);
 });
-router.get('/bens/:cod_bem', (req, res) => bemController.obterBem(req, res));
+// TEMPORARIAMENTE COMENTADO para debug
+// router.get('/bens/:cod_bem', (req, res) => {
+//     console.log('🔴 PUBLIC: Executando rota /bens/:cod_bem com cod_bem =', req.params.cod_bem);
+//     bemController.obterBem(req, res);
+// });
 
 // Rotas públicas de categorias
 router.get('/categorias', (req, res) => categoriaController.listarCategorias(req, res));
