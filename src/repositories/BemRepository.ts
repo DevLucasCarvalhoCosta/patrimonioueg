@@ -126,15 +126,7 @@ export class BemRepository {
     await this.repository.delete({ cod_bem });
     }
 
-    async clearImages(cod_bem: number): Promise<void> {
-        await this.repository.update(cod_bem, { imagem1: null as any, imagem2: null as any, imagem3: null as any, data_atualizacao: new Date() });
-    }
-
-    async getImagePaths(cod_bem: number): Promise<{ imagem1?: string | null; imagem2?: string | null; imagem3?: string | null } | null> {
-        const row = await this.repository.findOne({ where: { cod_bem }, select: ['cod_bem', 'imagem1', 'imagem2', 'imagem3'] as any });
-        if (!row) return null;
-        return { imagem1: row.imagem1, imagem2: row.imagem2, imagem3: row.imagem3 };
-    }
+    // Imagens removidas do bem; imagens agora na Categoria
 
     async findBySetor(cod_setor: number): Promise<Bem[]> {
         return this.repository

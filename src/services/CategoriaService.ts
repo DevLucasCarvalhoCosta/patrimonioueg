@@ -85,4 +85,34 @@ export class CategoriaService {
     async contarBensPorCategoria(cod_categoria: number): Promise<number> {
         return this.categoriaRepository.countBensByCategoria(cod_categoria);
     }
+
+    // Imagens da categoria (até 10)
+    async atualizarImagens(cod_categoria: number, caminhosRelativos: string[]): Promise<Categoria | null> {
+        const categoria = await this.categoriaRepository.findById(cod_categoria);
+        if (!categoria) throw new Error('Categoria não encontrada');
+
+        const [i1, i2, i3, i4, i5, i6, i7, i8, i9, i10] = caminhosRelativos;
+        const data: Partial<Categoria> = {
+            imagem1: i1 ?? categoria.imagem1,
+            imagem2: i2 ?? categoria.imagem2,
+            imagem3: i3 ?? categoria.imagem3,
+            imagem4: i4 ?? categoria.imagem4,
+            imagem5: i5 ?? categoria.imagem5,
+            imagem6: i6 ?? categoria.imagem6,
+            imagem7: i7 ?? categoria.imagem7,
+            imagem8: i8 ?? categoria.imagem8,
+            imagem9: i9 ?? categoria.imagem9,
+            imagem10: i10 ?? categoria.imagem10,
+        };
+        return this.categoriaRepository.update(cod_categoria, data);
+    }
+
+    async removerImagem(cod_categoria: number, index: 1|2|3|4|5|6|7|8|9|10): Promise<Categoria | null> {
+        const categoria = await this.categoriaRepository.findById(cod_categoria);
+        if (!categoria) throw new Error('Categoria não encontrada');
+        const data: Partial<Categoria> = {};
+        const key = `imagem${index}` as keyof Categoria;
+        (data as any)[key] = null as any;
+        return this.categoriaRepository.update(cod_categoria, data);
+    }
 }

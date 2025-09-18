@@ -22,6 +22,17 @@ export class Categoria {
 
     @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP', onUpdate: 'CURRENT_TIMESTAMP' })
     data_atualizacao!: Date;
+    
+    @Column({ length: 255, nullable: true }) imagem1?: string;
+    @Column({ length: 255, nullable: true }) imagem2?: string;
+    @Column({ length: 255, nullable: true }) imagem3?: string;
+    @Column({ length: 255, nullable: true }) imagem4?: string;
+    @Column({ length: 255, nullable: true }) imagem5?: string;
+    @Column({ length: 255, nullable: true }) imagem6?: string;
+    @Column({ length: 255, nullable: true }) imagem7?: string;
+    @Column({ length: 255, nullable: true }) imagem8?: string;
+    @Column({ length: 255, nullable: true }) imagem9?: string;
+    @Column({ length: 255, nullable: true }) imagem10?: string;
 
     // Relacionamentos
     @OneToMany("Bem", "categoria")

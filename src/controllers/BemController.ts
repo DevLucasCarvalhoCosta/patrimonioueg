@@ -150,34 +150,7 @@ export class BemController {
         }
     }
 
-    // Upload/gestão de imagens
-    async uploadImagens(req: Request, res: Response) {
-        try {
-            const { cod_bem } = req.params;
-            const files = (req as any).files as Array<Express.Multer.File> | undefined;
-            const caminhos = (files || []).map(f => `/uploads/bens/${f.filename}`);
-            const id = toInt(cod_bem);
-            if (id === null) return res.status(400).json({ erro: 'cod_bem inválido: deve ser inteiro' });
-            const atualizado = await this.bemService.atualizarImagens(id, caminhos);
-            res.json(atualizado);
-        } catch (error: any) {
-            res.status(400).json({ erro: error.message });
-        }
-    }
-
-    async removerImagem(req: Request, res: Response) {
-        try {
-            const { cod_bem, index } = req.params;
-            const id = toInt(cod_bem);
-            const idx = toInt(index);
-            if (id === null) return res.status(400).json({ erro: 'cod_bem inválido: deve ser inteiro' });
-            if (idx === null || (idx < 1 || idx > 3)) return res.status(400).json({ erro: 'index inválido: deve ser 1, 2 ou 3' });
-            const atualizado = await this.bemService.removerImagem(id, idx as 1|2|3);
-            res.json(atualizado);
-        } catch (error: any) {
-            res.status(400).json({ erro: error.message });
-        }
-    }
+    // Upload/gestão de imagens removidos (imagens agora pertencem à categoria)
 
     async excluirTodosBens(req: Request, res: Response) {
         try {

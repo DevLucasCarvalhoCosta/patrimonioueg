@@ -5,7 +5,7 @@ import { SetorController } from '../controllers/SetorController';
 import { BemController } from '../controllers/BemController';
 import { CategoriaController } from '../controllers/CategoriaController';
 import { LocalController } from '../controllers/LocalController';
-import { uploadBens } from '../config/upload';
+import { uploadBens, uploadCategorias } from '../config/upload';
 import transferenciasRoutes from './transferenciasRoutes';
 
 const router = express.Router();
@@ -94,12 +94,11 @@ router.delete('/bens/:cod_bem', autenticar, autorizarPerfil('admin'), (req, res)
 router.get('/bens-estatisticas', autenticar, autorizarPerfil('admin'), (req, res) => bemController.obterEstatisticasPorStatus(req, res));
 router.get('/bens-estatisticas/painel', autenticar, autorizarPerfil('admin'), (req, res) => bemController.obterPainelEstatisticas(req, res));
 
-// Upload de até 3 imagens para um bem (admin)
-router.post('/bens/:cod_bem/imagens', autenticar, autorizarPerfil('admin'), uploadBens.array('imagens', 3), (req, res) =>
-    bemController.uploadImagens(req, res)
+router.post('/categorias/:cod_categoria/imagens', autenticar, autorizarPerfil('admin'), uploadCategorias.array('imagens', 10), (req, res) =>
+    categoriaController.uploadImagens(req, res)
 );
-router.delete('/bens/:cod_bem/imagens/:index', autenticar, autorizarPerfil('admin'), (req, res) =>
-    bemController.removerImagem(req, res)
+router.delete('/categorias/:cod_categoria/imagens/:index', autenticar, autorizarPerfil('admin'), (req, res) =>
+    categoriaController.removerImagem(req, res)
 );
 
 // Rotas protegidas de Categorias

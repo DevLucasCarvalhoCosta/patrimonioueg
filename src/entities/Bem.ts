@@ -30,6 +30,9 @@ export class Bem {
     @Column({ type: 'decimal', precision: 10, scale: 2, nullable: true })
     valor_aquisicao?: number;
 
+    @Column({ type: 'decimal', precision: 14, scale: 2, nullable: true })
+    valor_atual?: number;
+
     @Column({ type: 'date', nullable: true })
     data_aquisicao?: Date;
 
@@ -42,15 +45,6 @@ export class Bem {
     @Column({ length: 255, nullable: true })
     observacoes?: string;
 
-    // Imagens do bem (armazenar caminhos relativos)
-    @Column({ length: 255, nullable: true })
-    imagem1?: string;
-
-    @Column({ length: 255, nullable: true })
-    imagem2?: string;
-
-    @Column({ length: 255, nullable: true })
-    imagem3?: string;
 
     @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
     data_criacao!: Date;

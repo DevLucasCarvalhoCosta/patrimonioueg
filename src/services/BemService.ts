@@ -4,7 +4,7 @@ import { CategoriaRepository } from "../repositories/CategoriaRepository";
 import { Bem } from "../entities/Bem";
 import { BemTangivel } from "../entities/BemTangivel";
 import { BemIntangivel } from "../entities/BemIntangivel";
-import { deleteUploadImageSafe } from "../utils/files";
+// Imagens agora são geridas pela Categoria
 
 export class BemService {
     private bemRepository: BemRepository;
@@ -180,14 +180,6 @@ export class BemService {
             );
         }
 
-    // Remover imagens do disco e limpar colunas
-    await Promise.all([
-        deleteUploadImageSafe(bemExistente.imagem1),
-        deleteUploadImageSafe(bemExistente.imagem2),
-        deleteUploadImageSafe(bemExistente.imagem3)
-    ]);
-    await this.bemRepository.clearImages(cod_bem);
-
     // Se não tem dependências, pode excluir (hard delete)
     await this.bemRepository.delete(cod_bem);
     }
@@ -204,14 +196,6 @@ export class BemService {
 
     // Verificar dependências antes de excluir
         const dependencias = await this.bemRepository.checkDependencias(cod_bem);
-
-    // Remover imagens do disco e limpar colunas antes do hard delete
-    await Promise.all([
-        deleteUploadImageSafe(bemExistente.imagem1),
-        deleteUploadImageSafe(bemExistente.imagem2),
-        deleteUploadImageSafe(bemExistente.imagem3)
-    ]);
-    await this.bemRepository.clearImages(cod_bem);
 
         // Excluir com cascade
         await this.bemRepository.deleteWithCascade(cod_bem);
@@ -277,29 +261,7 @@ export class BemService {
         }
     }
 
-    // Imagens
-    async atualizarImagens(cod_bem: number, caminhosRelativos: string[]): Promise<Bem | null> {
-        const bem = await this.bemRepository.findById(cod_bem);
-        if (!bem) throw new Error('Bem não encontrado');
-
-        const [i1, i2, i3] = caminhosRelativos;
-        return this.bemRepository.update(cod_bem, {
-            imagem1: i1 ?? bem.imagem1,
-            imagem2: i2 ?? bem.imagem2,
-            imagem3: i3 ?? bem.imagem3,
-        });
-    }
-
-    async removerImagem(cod_bem: number, index: 1 | 2 | 3): Promise<Bem | null> {
-        const bem = await this.bemRepository.findById(cod_bem);
-        if (!bem) throw new Error('Bem não encontrado');
-
-        const data: Partial<Bem> = {};
-        if (index === 1) data.imagem1 = null as any;
-        if (index === 2) data.imagem2 = null as any;
-        if (index === 3) data.imagem3 = null as any;
-        return this.bemRepository.update(cod_bem, data);
-    }
+    // Imagens: removidas; bens usam imagens da categoria
 
     async excluirTodosBens(): Promise<{ 
         success: boolean;
@@ -320,13 +282,6 @@ export class BemService {
                     message: 'Nenhum bem ativo encontrado para exclusão'
                 };
             }
-
-            // Remover imagens de todos os bens ativos
-            await Promise.all(bensAtivos.flatMap(b => [
-                deleteUploadImageSafe(b.imagem1),
-                deleteUploadImageSafe(b.imagem2),
-                deleteUploadImageSafe(b.imagem3)
-            ]));
 
             // Executar a exclusão em massa (hard delete de bens ativos)
             const resultado = await this.bemRepository.deleteAll();

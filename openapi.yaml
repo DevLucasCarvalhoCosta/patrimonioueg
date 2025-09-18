@@ -267,6 +267,44 @@ paths:
       responses:
         '200': { description: Ok }
         '404': { description: Não encontrado }
+  /api/categorias/{cod_categoria}/imagens:
+    post:
+      tags: [Bens]
+      summary: Upload de imagens para categoria (até 10)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: cod_categoria
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Imagens atualizadas }
+        '400': { description: Requisição inválida }
+        '401': { description: Não autenticado }
+        '403': { description: Acesso negado }
+        '404': { description: Categoria não encontrada }
+  /api/categorias/{cod_categoria}/imagens/{index}:
+    delete:
+      tags: [Bens]
+      summary: Remove uma imagem da categoria
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: cod_categoria
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: index
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1, maximum: 10 }
+      responses:
+        '200': { description: Imagem removida }
+        '400': { description: Requisição inválida }
+        '401': { description: Não autenticado }
+        '403': { description: Acesso negado }
+        '404': { description: Categoria não encontrada }
   /api/public/locais:
     get:
       tags: [Public]
@@ -355,6 +393,26 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    Categoria:
+      type: object
+      properties:
+        cod_categoria: { type: integer }
+        nome_categoria: { type: string }
+        descricao: { type: string, nullable: true }
+        codigo_categoria: { type: string, nullable: true }
+        ativo: { type: boolean }
+        imagem1: { type: string, nullable: true }
+        imagem2: { type: string, nullable: true }
+        imagem3: { type: string, nullable: true }
+        imagem4: { type: string, nullable: true }
+        imagem5: { type: string, nullable: true }
+        imagem6: { type: string, nullable: true }
+        imagem7: { type: string, nullable: true }
+        imagem8: { type: string, nullable: true }
+        imagem9: { type: string, nullable: true }
+        imagem10: { type: string, nullable: true }
+        data_criacao: { type: string, format: date-time }
+        data_atualizacao: { type: string, format: date-time }
     Perfil:
       type: string
       enum: [admin, local]
@@ -482,6 +540,7 @@ components:
         modelo: { type: string, nullable: true }
         numero_serie: { type: string, nullable: true }
         valor_aquisicao: { type: number, nullable: true }
+        valor_atual: { type: number, nullable: true }
         data_aquisicao: { type: string, format: date, nullable: true }
         status:
           type: string
@@ -490,9 +549,6 @@ components:
           type: string
           enum: [novo, bom, regular, ruim, péssimo]
         observacoes: { type: string, nullable: true }
-        imagem1: { type: string, nullable: true }
-        imagem2: { type: string, nullable: true }
-        imagem3: { type: string, nullable: true }
         cod_local: { type: integer }
         cod_categoria: { type: integer }
         data_criacao: { type: string, format: date-time }
