@@ -9,6 +9,7 @@ export interface BemImportacao {
     modelo?: string;
     numero_serie?: string;
     valor_aquisicao?: number;
+    valor_atual?: number;
     data_aquisicao?: string;
     estado_conservacao?: string;
     observacoes?: string;
@@ -324,6 +325,11 @@ export class ImportacaoLoteController {
         if (bem.valor_aquisicao !== undefined && 
             (typeof bem.valor_aquisicao !== 'number' || bem.valor_aquisicao < 0)) {
             errors.push(`Item ${index}: Valor de aquisição deve ser um número positivo`);
+        }
+
+        if (bem.valor_atual !== undefined && 
+            (typeof bem.valor_atual !== 'number' || bem.valor_atual < 0)) {
+            errors.push(`Item ${index}: Valor atual deve ser um número positivo`);
         }
 
         if (bem.data_aquisicao && !this.validarFormatoData(bem.data_aquisicao)) {

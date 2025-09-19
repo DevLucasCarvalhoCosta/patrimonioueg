@@ -306,6 +306,7 @@ export class ImportacaoLoteService {
             modelo: bem.modelo,
             numero_serie: bem.numero_serie,
             valor_aquisicao: bem.valor_aquisicao,
+            valor_atual: bem.valor_atual,
             data_aquisicao: bem.data_aquisicao ? new Date(bem.data_aquisicao) : undefined,
             estado_conservacao: bem.estado_conservacao?.toLowerCase() || 'bom',
             observacoes: bem.observacoes,
