@@ -41,7 +41,7 @@ export class SetorRepository {
     }
 
     async delete(cod_setor: number): Promise<void> {
-        await this.repository.update(cod_setor, { ativo: false });
+        await this.repository.delete(cod_setor);
     }
 
     async findWithUsuarios(cod_setor: number): Promise<Setor | null> {

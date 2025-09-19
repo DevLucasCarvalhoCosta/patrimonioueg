@@ -50,7 +50,7 @@ export class LocalRepository {
     }
 
     async delete(cod_local: number): Promise<void> {
-        await this.repository.update(cod_local, { ativo: false });
+        await this.repository.delete(cod_local);
     }
 
     async findWithBens(cod_local: number): Promise<Local | null> {

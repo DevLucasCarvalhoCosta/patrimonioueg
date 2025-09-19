@@ -47,7 +47,7 @@ export class CategoriaRepository {
     }
 
     async delete(cod_categoria: number): Promise<void> {
-        await this.repository.update(cod_categoria, { ativo: false });
+        await this.repository.delete(cod_categoria);
     }
 
     async findWithBens(cod_categoria: number): Promise<Categoria | null> {
