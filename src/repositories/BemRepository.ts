@@ -17,7 +17,6 @@ export class BemRepository {
 
     async findAll(): Promise<Bem[]> {
         return this.repository.find({
-            where: { status: 'ativo' },
             relations: ['local', 'categoria', 'local.setor'],
             order: { numero_patrimonio: 'ASC' }
         });

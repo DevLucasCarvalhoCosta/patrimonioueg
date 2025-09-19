@@ -93,6 +93,8 @@ router.patch('/bens/:cod_bem/baixa', autenticar, autorizarPerfil('admin'), (req,
 router.delete('/bens/:cod_bem', autenticar, autorizarPerfil('admin'), (req, res) => bemController.excluirBem(req, res));
 router.get('/bens-estatisticas', autenticar, autorizarPerfil('admin'), (req, res) => bemController.obterEstatisticasPorStatus(req, res));
 router.get('/bens-estatisticas/painel', autenticar, autorizarPerfil('admin'), (req, res) => bemController.obterPainelEstatisticas(req, res));
+// Listar bens por status (ex.: baixado)
+router.get('/bens/status/:status', autenticar, autorizarPerfil('admin'), (req, res) => bemController.listarBensPorStatus(req, res));
 
 router.post('/categorias/:cod_categoria/imagens', autenticar, autorizarPerfil('admin'), uploadCategorias.array('imagens', 10), (req, res) =>
     categoriaController.uploadImagens(req, res)

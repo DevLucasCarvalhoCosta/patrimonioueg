@@ -14,6 +14,21 @@ export class BemController {
         }
     }
 
+    async listarBensPorStatus(req: Request, res: Response) {
+        try {
+            const raw = (req.params as any)?.status ?? (req.query as any)?.status;
+            const status = String(raw || '').toLowerCase();
+            const allowed = ['ativo', 'baixado'];
+            if (!allowed.includes(status)) {
+                return res.status(400).json({ erro: `status inválido. Use um de: ${allowed.join(', ')}` });
+            }
+            const bens = await this.bemService.listarBensPorStatus(status);
+            res.json(bens);
+        } catch (error: any) {
+            res.status(500).json({ erro: error.message });
+        }
+    }
+
     async obterBem(req: Request, res: Response) {
         try {
             const { cod_bem } = req.params;
