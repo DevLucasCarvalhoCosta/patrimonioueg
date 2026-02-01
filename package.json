@@ -1,33 +1,21 @@
 {
-  "name": "patrimonioueg",
+  "name": "patrimonioueg-api",
   "version": "1.0.0",
-  "main": "index.js",
+  "description": "API de gestão de patrimônio",
+  "main": "dist/index.js",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "create-admin": "ts-node src/scripts/createAdmin.ts",
-    "setup": "npm install && npm run build && npm run migration:run && npm run seed",
-    "test-connection": "ts-node src/scripts/testConnection.ts",
     "migration:run": "ts-node src/scripts/migrations.ts run",
     "migration:revert": "ts-node src/scripts/migrations.ts revert",
     "migration:show": "ts-node src/scripts/migrations.ts show",
     "seed": "ts-node src/scripts/seedData.ts",
-    "test-importacao-lote": "ts-node src/scripts/testImportacaoLote.ts",
-    "test-exclusao-massa": "ts-node src/scripts/testExcluirTodosBens.ts"
+    "create-admin": "ts-node src/scripts/createAdmin.ts"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://teamlucas@bitbucket.org/patrimonioueg/patrimonioueg.git"
-  },
-  "keywords": [],
+  "keywords": ["patrimonio", "api", "ueg"],
   "author": "",
-  "license": "ISC",
-  "bugs": {
-    "url": "https://bitbucket.org/patrimonioueg/patrimonioueg/issues"
-  },
-  "homepage": "https://bitbucket.org/patrimonioueg/patrimonioueg#readme",
-  "description": "",
+  "license": "MIT",
   "dependencies": {
     "bcrypt": "^6.0.0",
     "cors": "^2.8.5",
@@ -37,15 +25,15 @@
     "multer": "^2.0.2",
     "pg": "^8.16.3",
     "reflect-metadata": "^0.2.2",
-  "typeorm": "^0.3.25",
-  "zod": "^3.23.8"
+    "typeorm": "^0.3.25",
+    "zod": "^3.23.8"
   },
   "devDependencies": {
-  "@types/multer": "^2.0.0",
     "@types/bcrypt": "^6.0.0",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.3",
     "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^2.0.0",
     "@types/node": "^24.1.0",
     "ts-node": "^10.9.2",
     "ts-node-dev": "^2.0.0",

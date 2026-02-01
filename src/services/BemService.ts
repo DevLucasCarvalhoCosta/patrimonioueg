@@ -4,7 +4,6 @@ import { CategoriaRepository } from "../repositories/CategoriaRepository";
 import { Bem } from "../entities/Bem";
 import { BemTangivel } from "../entities/BemTangivel";
 import { BemIntangivel } from "../entities/BemIntangivel";
-// Imagens agora são geridas pela Categoria
 
 export class BemService {
     private bemRepository: BemRepository;
@@ -194,10 +193,8 @@ export class BemService {
             throw new Error("Bem não encontrado");
         }
 
-    // Verificar dependências antes de excluir
         const dependencias = await this.bemRepository.checkDependencias(cod_bem);
 
-        // Excluir com cascade
         await this.bemRepository.deleteWithCascade(cod_bem);
 
         return {
@@ -242,26 +239,21 @@ export class BemService {
         cod_local: number; 
         cod_categoria: number; 
     }): Promise<void> {
-        // Verificar se já existe um bem com o mesmo número de patrimônio
         const bemExistente = await this.bemRepository.findByNumeroPatrimonio(dadosBem.numero_patrimonio);
         if (bemExistente) {
             throw new Error("Já existe um bem com este número de patrimônio");
         }
 
-        // Verificar se o local existe
         const local = await this.localRepository.findById(dadosBem.cod_local);
         if (!local) {
             throw new Error("Local não encontrado");
         }
 
-        // Verificar se a categoria existe
         const categoria = await this.categoriaRepository.findById(dadosBem.cod_categoria);
         if (!categoria) {
             throw new Error("Categoria não encontrada");
         }
     }
-
-    // Imagens: removidas; bens usam imagens da categoria
 
     async excluirTodosBens(): Promise<{ 
         success: boolean;
@@ -270,7 +262,6 @@ export class BemService {
         message: string;
     }> {
         try {
-            // Listar bens ativos para limpar imagens associadas
             const bensAtivos = await this.bemRepository.findAll();
             const totalAtivos = bensAtivos.length;
             
@@ -279,20 +270,18 @@ export class BemService {
                     success: true,
                     totalExcluidos: 0,
                     totalComTransferencias: 0,
-                    message: 'Nenhum bem ativo encontrado para exclusão'
+                    message: "Nenhum bem ativo encontrado para exclusão"
                 };
             }
 
-            // Executar a exclusão em massa (hard delete de bens ativos)
             const resultado = await this.bemRepository.deleteAll();
 
             return {
                 success: true,
                 totalExcluidos: resultado.totalExcluidos,
                 totalComTransferencias: resultado.totalComTransferencias,
-                message: `${resultado.totalExcluidos} bens excluídos com sucesso. ${resultado.totalComTransferencias} bens possuíam histórico de transferências.`
+                message: `${resultado.totalExcluidos} bens excluídos com sucesso`
             };
-
         } catch (error: any) {
             throw new Error(`Erro ao excluir todos os bens: ${error.message}`);
         }

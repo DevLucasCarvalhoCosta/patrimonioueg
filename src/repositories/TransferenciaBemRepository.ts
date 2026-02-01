@@ -187,4 +187,20 @@ export class TransferenciaBemRepository {
             .orderBy('transferencia.data_transferencia', 'DESC')
             .getMany();
     }
+
+    async findRecentes(limite: number): Promise<TransferenciaBem[]> {
+        return this.repository.find({
+            relations: [
+                'bem',
+                'localOrigem',
+                'localDestino',
+                'usuarioResponsavel',
+                'bem.categoria',
+                'localOrigem.setor',
+                'localDestino.setor'
+            ],
+            order: { data_transferencia: 'DESC' },
+            take: limite
+        });
+    }
 }
